@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Shapefile GADM (licencia no permite redistribución): usar scripts/descargar_shapefile.py
+data/gis/*.shp
+data/gis/*.shx
+data/gis/*.dbf
+data/gis/*.prj
+data/gis/*.cpg
+data/gis/*.zip
+netlogo/gadm41_COL_*.*
+
+# Salidas de NetLogo
+netlogo/*_data.csv
+netlogo/resultados.csv
+netlogo/reporte_escenario.csv
+netlogo/*.png
+
+# Salidas de experimentos en Python
+resultados/
+*.parquet

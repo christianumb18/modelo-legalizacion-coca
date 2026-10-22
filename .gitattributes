@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.nlogo text eol=lf
+*.csv text eol=lf
+*.png binary
+*.docx binary

@@ -1,0 +1,99 @@
+# Registro de cambios del modelo
+
+Proyecto: Modelo híbrido de legalización de la coca en Colombia (NetLogo → Python)
+Práctica Empresarial II, Universidad Manuela Beltrán, 2026
+
+Este registro documenta, por indicación del supervisor, **qué se cambió, por qué y qué impacto tiene sobre los escenarios**. Toda modificación al modelo debe agregarse aquí antes de integrarse.
+
+## Versiones
+
+| Versión | Archivo | Descripción | Fecha |
+| --- | --- | --- | --- |
+| Original | `ProyectoBase/Código Modelo Hibrido Final.docx` | Código entregado en Word, sin archivo `.nlogo` ni interfaz | Recibido oct. 2026 |
+| v0 | `Legalizacion_Coca_Colombia_v0.nlogo` | Reconstrucción ejecutable: lógica original más los cambios mínimos para compilar, correr los cinco escenarios y ser reproducible | 21 oct. 2026 |
+| v1 | Modelo en Python (pendiente) | Corrección de los errores pendientes y mejoras | Sprints 2 y 3 |
+
+## Cambios aplicados en v0
+
+En el código, cada cambio está marcado con su identificador, por ejemplo `;; [C03]`.
+
+| ID | Qué se cambió | Por qué | Impacto en los escenarios |
+| --- | --- | --- | --- |
+| C01 | Se unieron líneas que Word partió, incluidas cadenas de texto dentro de `user-message` y comentarios. | Con los saltos de línea dentro de cadenas el código no compila. | Ninguno. Solo sintaxis. |
+| C02 | Se eliminó `set escenario "base"` de `setup`. | Sobrescribía el selector: cualquier escenario elegido en la interfaz o en BehaviorSpace se ejecutaba como "base". | **Alto.** Sin este cambio no es posible correr los escenarios parcial, total-mala, total-buena ni total-realista. |
+| C03 | `random-seed 42` pasó a `random-seed semilla`, con un deslizador `semilla` (valor por defecto 42). | Con semilla fija todas las corridas son idénticas y no hay variabilidad para calcular promedios ni intervalos de confianza. | Con `semilla = 42` se conserva la secuencia aleatoria original. Variando la semilla se obtienen réplicas independientes. |
+| C04 | Se agregó la bandera `gis_ok`. `setup-world` y `setup-patches` solo dibujan el mapa si el shapefile cargó. | El respaldo rectangular previsto en `setup-gis` no funcionaba: si el shapefile fallaba, `gis:fill` se ejecutaba sobre un mapa vacío y el modelo se detenía con error. | Ninguno sobre la dinámica. Permite correr el modelo sin shapefile, como indicó el supervisor. |
+| C05 | Los `user-message` de `setup` y `setup-gis` se cambiaron por `print`. | `user-message` abre una ventana que detiene la ejecución y bloquea las corridas por lotes de BehaviorSpace. | Ninguno. Los mensajes aparecen en el Centro de Comandos. Los botones de exportación conservan su `user-message`. |
+| C06 | Se quitó la extensión `sound` y las tres llamadas a `sound:play-note`. | La extensión no carga en equipos sin MIDI (servidores, ejecución sin interfaz): el modelo ni siquiera compila. Se detectó al probar el modelo en modo headless. Los sonidos eran solo decorativos. | Ninguno sobre resultados. |
+| C07 | Se eliminó `wait 0.3` en la desmovilización de armados. | Pausaba toda la simulación 0,3 s por cada armado desmovilizado, lo que multiplica el tiempo de las corridas por lotes. | Ninguno sobre resultados. |
+| C08 | Se eliminaron `profiler:start`, `profiler:stop` y `show profiler:report`. | Herramienta de depuración que imprimía un reporte cada 10 ticks. | Ninguno sobre resultados. |
+| C09 | En la desmovilización, si un armado no tiene campesinos a 5 parches o menos, se usa `legitimidad` como legitimidad local. | `mean` de un conjunto vacío detiene el modelo con error. | Mínimo. Solo afecta a armados aislados, que antes provocaban un error. |
+| C10 | El conteo de parches con coca ilícita en `desmovilizacion-armados` se calcula una vez por tick y no una vez por armado. | Rendimiento: recorrer 2.500 parches por cada uno de 500 armados en cada tick. | Ninguno. El valor es el mismo para todos los armados dentro del tick. |
+| C11 | Se eliminó `clear-all-plots` de `export-graphics` y `guardar-todo-ahora`. La exportación final de imágenes depende del interruptor `exportar_imagenes?`. | Las gráficas se borraban justo antes de exportarlas, por lo que las imágenes salían vacías. En BehaviorSpace no se necesitan imágenes. | Ninguno sobre resultados. Las imágenes exportadas ahora muestran las curvas. |
+
+## Elementos reconstruidos (no estaban en el código)
+
+| Elemento | Valor usado | Fuente |
+| --- | --- | --- |
+| Variables de interfaz | `num-campesinos` 994, `num-policias` 69, `num-armados` 500, `prob_eradication` 0,08, `cumplimiento` 0,85, `legitimidad` 0,30, `vision` 3, `inicio_legalizacion` 24, `simulation_horizon_ticks` 120, `objetivo_coca` 253 | Tesis (sección de interfaz) y captura de la interfaz original |
+| Selector de escenario | base, parcial, total-mala, total-buena, total-realista | Tesis y captura |
+| Gráficas | "Dinámica de áreas", "Riqueza y legitimidad", "Coca Area Over Time", "Desmovilización de grupos armados" | Nombres exactos que usa `export-plot` en el código |
+| Tamaño del mundo | 50 × 50 parches (-25 a 24), parche de 9 px | Supuesto respaldado por las pruebas: con el shapefile real el área satura en 2.500 parcelas, la misma meseta que reporta la tesis |
+| Shapefile | GADM 4.1, Colombia, nivel 1 (`gadm41_COL_1.shp`) | Indicación del supervisor |
+| Experimentos BehaviorSpace | `referencia_5x30` (5 escenarios × 30 semillas) y `prueba_rapida_5x2` | Plan de trabajo |
+
+## Errores pendientes (se conservan en v0)
+
+Estos errores de la lógica original **se mantienen a propósito en v0**. Así, las corridas de referencia representan el comportamiento del código entregado. Se corregirán en la versión en Python, cada uno con su propia fila en este registro y una comparación de resultados antes y después.
+
+| ID | Error | Efecto observado o esperado |
+| --- | --- | --- |
+| E01 | `setup-patches` ejecuta `set departamento ""` en todos los parches después de cargar el GIS. | No se aplican los multiplicadores por departamento. Los agentes se ubican al azar, incluso fuera del mapa. El escenario parcial no legaliza ningún parche. |
+| E02 | La `confianza` de los campesinos nunca se actualiza y `evaluar-politica` nunca se llama. | La legitimidad promedio queda fija en 0,30 en todos los escenarios. |
+| E03 | Los stocks de coca crecen igual sin importar la decisión de los campesinos, y la cosecha no los consume. | El área de coca mide la saturación del crecimiento logístico, no el comportamiento de los agentes. |
+| E04 | El pago atrasado del tick 100 (total-realista) está dentro de `activar-legalizacion`, que solo se ejecuta en el tick 24. | Total-realista y total-buena tienen los mismos parámetros. |
+| E05 | En parches legalizados el estado se fuerza a `coca_legal` sin decisión del agente. | La cooperación sube de forma mecánica al legalizar. |
+| E06 | `formar-coaliciones` nunca se llama y termina con `set tamano_coalicion_promedio 0`. | La teoría de juegos cooperativos no opera: no hay coaliciones, v(S) ni valor de Shapley. |
+| E07 | Las decisiones de los campesinos se ejecutan dos veces por tick en `go`. | Los ingresos y el aprendizaje se acumulan el doble por tick. |
+| E08 | `transiciones_acumuladas` suma el contador del tick una vez por campesino. | Las transiciones acumuladas se sobrestiman. |
+| E09 | El evento de violencia resta `riqueza × 0,1 × 100`. | La riqueza del campesino afectado cae a 0 en lugar de bajar 10 %. |
+| E10 | Los subsidios se asignan a todos los campesinos (incluidos los ilícitos y el escenario base) y se multiplican dos veces por `scale_factor`. | Pagos de magnitud muy alta que saturan los pesos del aprendizaje en ±100. |
+| E11 | Los pesos del Q-learning son globales (los comparten todos los agentes), no hay exploración y no se usa el estado siguiente. `q-cacao` y `q-coca` no intervienen en la decisión. | El aprendizaje no es individual y puede quedar atascado en una sola acción. |
+| E12 | Los policías no se mueven, y `prob_eradication` solo entra en el cálculo del riesgo, no en la erradicación. | La erradicación depende solo de la posición inicial de los policías. |
+| E13 | El desmovilizado se convierte en policía (`set breed policias`). | Cada desmovilización aumenta la fuerza de erradicación. |
+| E14 | `setup` vuelve a fijar `legitimidad`, `cumplimiento`, `prob_eradication`, `vision`, `inicio_legalizacion`, `objetivo_coca` y `simulation_horizon_ticks`. | Los deslizadores de esos parámetros no tienen efecto. Variarlos en BehaviorSpace no cambia nada. |
+| E15 | `analizar-sensibilidad` arma un comando inválido y `setup` reinicia los parámetros que intenta variar. | El procedimiento de sensibilidad no funciona. Se reemplazará por SALib en Python. |
+| E16 | Con GIS, `gis:apply-coverage` deja en 0 (no en "") los parches fuera de Colombia. | Hoy queda oculto por E01. Al corregir E01, los parches fuera del país contarían como territorio (en la prueba con shapefile, 700 de 2.500 parches). |
+| E17 | `estado_anterior` se asigna al crear el campesino y nunca se actualiza. | Las transiciones de ilícito a legal nunca se cuentan: `transiciones_acumuladas` siempre vale 0. Detectado en las corridas de prueba. |
+| E18 | El ingreso por pasta resta `costo_procesamiento × stock_coca`, y el stock crece hasta 100–150. | El ingreso ilícito se vuelve muy negativo y, en los escenarios totales, la riqueza promedio termina negativa (del orden de −2 × 10⁹). Detectado en las corridas de prueba. |
+
+## Pruebas realizadas a v0
+
+Pruebas ejecutadas con NetLogo 6.4.0 en modo headless (sin interfaz) el 21 de octubre de 2026.
+
+| Prueba | Configuración | Resultado |
+| --- | --- | --- |
+| Compilación y ejecución de los cinco escenarios | Experimento `prueba_rapida_5x2` (10 corridas, 120 ticks), sin shapefile | Las 10 corridas terminan sin errores. Unos 13 s por corrida con 2 hilos. |
+| Respaldo rectangular | Sin archivos `gadm41_COL_1.*` en la carpeta | Se activa el respaldo (mundo de 41 × 41) y la simulación continúa (C04). |
+| Rama GIS | Shapefile de prueba con el formato de GADM (campo `NAME_1`, UTF-8, nombres como "Nariño") | Carga sin errores (`gis_ok = true`). Los nombres con tilde se leen bien: 156 parches quedan asignados a Nariño cuando se omite E01. |
+| Efecto de E01 en el escenario parcial | Mismo shapefile, 30 ticks | Con el código original: 0 parches legalizados. Sin la línea de E01: 312 parches legalizados (Nariño y Cauca). |
+| Shapefile real GADM 4.1 (22 oct. 2026) | `gadm41_COL_1` descargado de gadm.org, mundo de 50 × 50 | Carga sin errores. Sin la línea de E01 se identifican 31 departamentos: Bogotá D.C. y San Andrés son demasiado pequeños para ocupar un parche. Solo 636 de 2.500 parches caen dentro de Colombia (los otros 1.864 confirman E16). Nariño ocupa 20 parches y Cauca 16, así que el escenario parcial legalizaría 36. |
+| `prueba_rapida_5x2` con shapefile real | 10 corridas, 120 ticks, 2 hilos | Las 10 corridas terminan sin errores, en unos 28 s por corrida. El área de coca satura en 2.500 parcelas, igual que la meseta que reporta la tesis. Eso respalda el supuesto de un mundo de 50 × 50. |
+
+Valores finales en el tick 120 con el respaldo rectangular (semillas 1 y 2). Con el shapefile real el patrón es el mismo: 2.500 parcelas en lugar de 1.681, cooperación del 42–45 % en base y parcial, y 39–44 armados al final en los escenarios totales.
+
+| Escenario | Coca ilícita (parcelas) | Coca legal (parcelas) | % cooperación | Legitimidad | Armados activos | Transiciones |
+| --- | --- | --- | --- | --- | --- | --- |
+| base | 1.681 / 1.681 | 0 / 0 | 26,8 / 28,2 | 0,30 / 0,30 | 500 / 500 | 0 / 0 |
+| parcial | 1.681 / 1.681 | 0 / 0 | 27,4 / 24,6 | 0,30 / 0,30 | 500 / 500 | 0 / 0 |
+| total-mala | 0 / 0 | 1.681 / 1.681 | 100 / 100 | 0,30 / 0,30 | 37 / 33 | 0 / 0 |
+| total-buena | 0 / 0 | 1.681 / 1.681 | 100 / 100 | 0,30 / 0,30 | 37 / 33 | 0 / 0 |
+| total-realista | 0 / 0 | 1.681 / 1.681 | 100 / 100 | 0,30 / 0,30 | 37 / 33 | 0 / 0 |
+
+Estos valores confirman los errores pendientes: legitimidad fija (E02), área que satura en todos los parches (E03, 1.681 = 41 × 41), total-buena igual a total-realista (E04), cooperación forzada al 100 % (E05), parcial igual a base (E01) y transiciones siempre en 0 (E17).
+
+## Plantilla para nuevos cambios
+
+| ID | Qué se cambió | Por qué | Impacto en los escenarios | Verificado con |
+| --- | --- | --- | --- | --- |
+| Cxx | | | | Corridas antes y después (experimento, semillas) |
