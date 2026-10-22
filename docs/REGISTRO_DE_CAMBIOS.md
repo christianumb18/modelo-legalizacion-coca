@@ -66,6 +66,7 @@ Estos errores de la lógica original **se mantienen a propósito en v0**. Así, 
 | E16 | Con GIS, `gis:apply-coverage` deja en 0 (no en "") los parches fuera de Colombia. | Hoy queda oculto por E01. Al corregir E01, los parches fuera del país contarían como territorio (en la prueba con shapefile, 700 de 2.500 parches). |
 | E17 | `estado_anterior` se asigna al crear el campesino y nunca se actualiza. | Las transiciones de ilícito a legal nunca se cuentan: `transiciones_acumuladas` siempre vale 0. Detectado en las corridas de prueba. |
 | E18 | El ingreso por pasta resta `costo_procesamiento × stock_coca`, y el stock crece hasta 100–150. | El ingreso ilícito se vuelve muy negativo y, en los escenarios totales, la riqueza promedio termina negativa (del orden de −2 × 10⁹). Detectado en las corridas de prueba. |
+| E19 | `actualizar-indicadores` calcula `total_coca_area` como conteo de parches con stock > 0,7, pero al final de `go` se sobrescribe con la suma de los stocks. | El CSV por corrida guarda el conteo, mientras que la gráfica "Coca Area Over Time" y la métrica de BehaviorSpace registran la suma (decenas o cientos de miles). **En `referencia_v0_5x30.csv`, `total_coca_area` es suma de stocks, no parcelas.** Detectado en la verificación manual. |
 
 ## Pruebas realizadas a v0
 
@@ -79,6 +80,8 @@ Pruebas ejecutadas con NetLogo 6.4.0 en modo headless (sin interfaz) el 21 de oc
 | Efecto de E01 en el escenario parcial | Mismo shapefile, 30 ticks | Con el código original: 0 parches legalizados. Sin la línea de E01: 312 parches legalizados (Nariño y Cauca). |
 | Shapefile real GADM 4.1 (22 oct. 2026) | `gadm41_COL_1` descargado de gadm.org, mundo de 50 × 50 | Carga sin errores. Sin la línea de E01 se identifican 31 departamentos: Bogotá D.C. y San Andrés son demasiado pequeños para ocupar un parche. Solo 636 de 2.500 parches caen dentro de Colombia (los otros 1.864 confirman E16). Nariño ocupa 20 parches y Cauca 16, así que el escenario parcial legalizaría 36. |
 | `prueba_rapida_5x2` con shapefile real | 10 corridas, 120 ticks, 2 hilos | Las 10 corridas terminan sin errores, en unos 28 s por corrida. El área de coca satura en 2.500 parcelas, igual que la meseta que reporta la tesis. Eso respalda el supuesto de un mundo de 50 × 50. |
+
+| Verificación manual en la interfaz (22 oct. 2026) | Los 5 escenarios con semilla 42 hasta el tick 120, con el shapefile real, en NetLogo 7 | Los cinco terminan sin errores. El mapa y las cuatro gráficas se ven correctamente. Coincide con lo esperado: parcial igual a base; en los totales, coca ilícita en 0 desde el tick 24, cooperación del 100 % y 29 armados al final. Total-buena y total-realista dan valores idénticos (agravio 5.743.051,9 y riqueza −3,5 × 10⁹); total-mala solo difiere en agravio y riqueza. Policías: 540 = 69 iniciales + 471 desmovilizados (E13). |
 
 Valores finales en el tick 120 con el respaldo rectangular (semillas 1 y 2). Con el shapefile real el patrón es el mismo: 2.500 parcelas en lugar de 1.681, cooperación del 42–45 % en base y parcial, y 39–44 armados al final en los escenarios totales.
 
