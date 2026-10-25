@@ -2,9 +2,9 @@
 
 Proyecto: Modelo híbrido de legalización de la coca en Colombia (NetLogo → Python)
 Práctica Empresarial II, Universidad Manuela Beltrán, 2026
-Estado: propuesta para revisión por chat y pull request (24 oct. 2026)
+Estado: propuesta para revisión y pull request (24 oct. 2026)
 
-En este documento dejo definida la interfaz común entre NetLogo y Python para que podamos avanzar en paralelo sin depender de coincidir en horario. Una vez lo revisemos por chat y quede integrado en `main`, cualquier ajuste posterior al esquema o a las semillas lo hacemos por pull request con revisión del otro. La implementación en código de estas reglas está en [`src/coca_abm/contrato.py`](../src/coca_abm/contrato.py).
+En este documento dejo definida la interfaz común entre NetLogo y Python para ir avanzando. Una vez lo revisemos y quede integrado en `main`, cualquier ajuste posterior al esquema o a las semillas lo hacemos por pull request con revisión del otro. La implementación en código de estas reglas está en [`src/coca_abm/contrato.py`](../src/coca_abm/contrato.py).
 
 ## 0. Punto de partida en el repositorio
 
