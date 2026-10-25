@@ -97,45 +97,7 @@ $$\text{NMAE}_m = \frac{1}{121}\sum_{t=0}^{120}\frac{|\bar{x}_{NL}(t)-\bar{x}_{P
 
 Si algún indicador se sale de estos márgenes, en vez de relajar el umbral documentamos la causa (orden de actualización, redondeo o consumo de números aleatorios) en `docs/reporte_paridad_v1.md` y corregimos donde corresponda.
 
-## 4. Reparto de trabajo, coordinación asíncrona y flujo Git
-
-Como tenemos horarios muy distintos y toda la coordinación la llevamos por chat, propongo separar el repositorio por carpetas claras para que ninguno bloquee al otro esperando respuestas en vivo.
-
-> **Nota sobre `README.md` (H6).** Si estamos de acuerdo con esta división, actualizamos la tabla "Integrantes" del `README.md` en el mismo PR para que coincida.
-
-| Integrante | Carpetas y entregables principales (50 %) | Revisa PRs de |
-| --- | --- | --- |
-| **Christian (I1)** | `netlogo/` (`v0` congelado y `v1` corregido), corridas de BehaviorSpace con las 50 semillas (`data/referencia_v1/`), secciones 1–3 y consolidación de `docs/ODD.md`, y mantenimiento de `docs/REGISTRO_DE_CAMBIOS.md` | `src/`, `tests/`, `scripts/`, `app/` |
-| **Juan Camilo (I2)** | `src/` (Python `v1` para validación cruzada y `v2` con juego cooperativo/Shapley, Q-learning y sensibilidad), `tests/`, `scripts/` de auditoría, automatización de pruebas, secciones 4–7 de `docs/ODD.md` y `app/` (aplicación web apta para móvil) | `netlogo/` y `docs/` |
-
-**Fronteras en el repositorio:**
-- Cada uno edita sus carpetas y cualquier cambio entra por pull request revisado por el otro.
-- `data/referencia/` (`v0`) queda en solo lectura como evidencia base.
-- Documentos compartidos (`README.md`, `docs/ERRATA_tesis.md`, `docs/CONTRATO_INTERFAZ.md`, `docs/ODD.md`) se modifican por PR.
-
-**Protocolo de coordinación asíncrona (chat + GitHub):**
-- **Por chat:** avisos puntuales al abrir un PR, consultas rápidas sobre parámetros o decisiones pendientes (`D-01` a `D-05`) y aviso cuando quede subido un lote nuevo como `data/referencia_v1/`.
-- **En GitHub:** toda decisión que afecte resultados queda escrita en el PR y en `docs/REGISTRO_DE_CAMBIOS.md`. Así cualquiera puede revisar y aprobar en su propio horario con el contexto completo.
-
-**Ramas y commits (alineado con `README.md`):**
-- `main` siempre estable; ramas cortas por tarea: `feat/<tema>`, `fix/<ERR-XX>-<tema>`, `docs/<tema>`.
-- Integración por *squash merge* tras revisión del otro integrante y con `pytest` pasando en local.
-- Formato sugerido de commit: `tipo(ámbito): resumen [ERR-XX]` (`feat`, `fix`, `docs`, `test`, `chore`). Ejemplo: `fix(netlogo): conservar departamento tras setup-gis [ERR-01]`.
-
-**Plantilla para la descripción de los pull requests:**
-
-```markdown
-## Qué cambia
-## Por qué (referencia [ERR-XX] / [Cxx] / [Exx])
-## Impacto en los 5 escenarios (corridas antes y después: experimento y semillas)
-## Archivos compartidos o fuera de mi frente que toca
-## Verificación
-- [ ] pytest pasa completo
-- [ ] Fila agregada en docs/REGISTRO_DE_CAMBIOS.md (si cambia el modelo)
-- [ ] CSV de salida validado con coca_abm.contrato.validar
-```
-
-## 5. Checklist de acuerdos para cerrar por chat y PR
+## 4. Checklist de acuerdos par PR
 
 Dejo esta lista para que la revises cuando tengas tiempo y me confirmes por chat (o directamente en los comentarios del PR) si estás de acuerdo o si ajustamos algún punto:
 
@@ -163,11 +125,7 @@ Dejo esta lista para que la revises cuando tengas tiempo y me confirmes por chat
 - [ ] 10. Ajustar la salida CSV al esquema de 17 columnas y correr el lote `referencia_v1_5x50`.
 - [ ] Confirmado que los cambios estructurales quedan para Python `v2`: `ERR-03` (E05), `ERR-07` (E06, juego cooperativo y Shapley), `ERR-08` (E02, legitimidad dinámica), `ERR-09` (E10 y E18, escalas monetarias), `ERR-10` (E11, Q-learning individual) y la dinámica de stocks de `ERR-04` (E03).
 
-**4. Cierre de esta fase**
-- [ ] Aprobados este contrato y `docs/ERRATA_tesis.md` para integrar la rama `feat/fase1-auditoria-y-contratos` en `main`.
-- [ ] Acordado el reparto de la sección 4 para actualizar `README.md` (D-05) y fecha estimada para tener `data/referencia_v1/`.
-
-## 6. Decisiones abiertas por confirmar en chat
+## 5. Decisiones abiertas por confirmar en chat
 
 | ID | Tema | Propuesta | Quién lo ejecuta |
 | --- | --- | --- | --- |
