@@ -95,6 +95,12 @@ Valores finales en el tick 120 con el respaldo rectangular (semillas 1 y 2). Con
 
 Estos valores confirman los errores pendientes: legitimidad fija (E02), área que satura en todos los parches (E03, 1.681 = 41 × 41), total-buena igual a total-realista (E04), cooperación forzada al 100 % (E05), parcial igual a base (E01) y transiciones siempre en 0 (E17).
 
+## Cambios en la versión en Python (v1)
+
+| ID | Qué se cambió | Por qué | Impacto en los escenarios | Verificado con |
+| --- | --- | --- | --- | --- |
+| C12 | Entorno espacial en `src/coca_abm/environment.py`: una matriz NumPy de 50 × 50 por variable de parche. Los departamentos salen de `data/referencia/departamentos_netlogo_50x50.csv`, exportado desde NetLogo con `scripts/exportar_rejilla_netlogo.py`. Tres modos: `legacy` (conserva E01 y E16), `legacy_sin_e01` (conserva E16) y `corregido` (corrige E01 y E16: fuera de Colombia los parches quedan en NaN y sin departamento, y no cuentan como territorio). | Primer componente del modelo en Python. Se usa la rejilla de NetLogo, y no una rasterización propia, para que NetLogo v1 y Python v1 tengan el mismo territorio (paridad del contrato de interfaz). `gis:set-world-envelope` conserva la proporción de aspecto, así que la longitud efectiva va de -84,41 a -64,27. La rasterización propia por área (`rasterizar_departamentos`) incluye los 636 parches de NetLogo y 37 más de borde, y asigna otro departamento en 5 parches repartidos casi a la mitad; no se encontró una regla que reproduzca `gis:apply-coverage` celda por celda. | En el modo corregido, 1.864 de 2.500 parches dejan de contar como territorio (agentes y promedios solo sobre 636 parches, D-02) y el escenario parcial legaliza 36 parches (Nariño 20, Cauca 16) en lugar de 0. El modo `legacy` mantiene el comportamiento de v0. | `tests/test_environment.py` (14 pruebas). Exportación con NetLogo 7.0.4 headless el 27 oct. 2026: 636 parches dentro, Nariño 20, Cauca 16, 31 departamentos. En NetLogo 7 los parches fuera de Colombia quedan en NaN, no en 0 como en 6.4 (E16). |
+
 ## Plantilla para nuevos cambios
 
 | ID | Qué se cambió | Por qué | Impacto en los escenarios | Verificado con |
