@@ -8,7 +8,10 @@ El modelo del repositorio no se modifica: se copia junto con el shapefile a una 
 temporal, se le agrega un experimento que solo ejecuta `setup-gis` y escribe el CSV, y se
 corre NetLogo sin interfaz. Requiere el shapefile (python scripts/descargar_shapefile.py).
 
-Uso:  python scripts/exportar_rejilla_netlogo.py [--netlogo "C:/Program Files/NetLogo 7.0.4"]
+Usa NetLogo 6.4.0, la versión oficial de las corridas (decisión D-04). Si la instalación no
+trae Java propio (runtime/bin/java.exe), usa el `java` del PATH.
+
+Uso:  python scripts/exportar_rejilla_netlogo.py [--netlogo "C:/Program Files/NetLogo 6.4.0"]
 """
 
 import argparse
@@ -22,7 +25,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 MODELO = RAIZ / "netlogo" / "Legalizacion_Coca_Colombia_v0.nlogo"
 GIS = RAIZ / "data" / "gis"
 SALIDA = RAIZ / "data" / "referencia" / "departamentos_netlogo_50x50.csv"
-NETLOGO = Path("C:/Program Files/NetLogo 7.0.4")
+NETLOGO = Path("C:/Program Files/NetLogo 6.4.0")
 
 EXPERIMENTO = """  <experiment name="exportar_rejilla" repetitions="1" runMetricsEveryStep="false">
     <setup>ca setup-gis
@@ -43,6 +46,8 @@ def main() -> None:
     args = parser.parse_args()
     jar = next((args.netlogo / "app").glob("netlogo-*.jar"))
     java = args.netlogo / "runtime" / "bin" / "java.exe"
+    if not java.exists():
+        java = Path(shutil.which("java") or "java")
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
@@ -67,8 +72,8 @@ def main() -> None:
         filas = []
         with open(tmp / "rejilla.csv", encoding="utf-8") as f:
             for pxcor, pycor, departamento in csv.reader(f):
-                # Fuera de Colombia NetLogo 7 deja NaN (NetLogo 6.4 dejaba 0, ver E16).
-                if departamento in ("NaN", "0"):
+                # Fuera de Colombia `gis:apply-coverage` deja NaN, no "" (E16).
+                if departamento == "NaN":
                     departamento = ""
                 filas.append((int(pxcor), int(pycor), departamento))
 
