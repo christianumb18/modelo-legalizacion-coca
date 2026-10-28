@@ -1,0 +1,114 @@
+# Contexto del proyecto para Claude Code
+
+Lee este archivo completo antes de trabajar en el repositorio. Responde siempre en español.
+
+## Qué es
+
+Práctica Empresarial II (8.º semestre, Ingeniería de Software, Universidad Manuela Beltrán). Línea de la práctica: **analítica de datos**.
+
+Se parte de un modelo híbrido de una tesis doctoral, "Modelo de inteligencia computacional para la legalización de cultivos ilícitos en Colombia, a partir de la teoría de juegos cooperativos". Es una simulación basada en agentes (campesinos, policías y grupos armados sobre un mapa de Colombia por departamentos) con Q-learning y un dilema cooperativo, y compara 5 escenarios durante 120 ticks (meses): base, parcial (legaliza Nariño y Cauca), total-mala (cumplimiento 0,60), total-buena (1,0) y total-realista (0,85 con pago atrasado en el tick 100).
+
+El proyecto consiste en:
+
+1. Reconstruir y entender el modelo NetLogo (solo se entregó el código en Word, sin `.nlogo`).
+2. Migrarlo a Python (Mesa), validarlo contra el original, corregir sus errores e implementar la teoría de juegos cooperativos que la tesis describe pero el código no tiene.
+3. Analizar los escenarios con técnicas de analítica de datos.
+4. Publicar una aplicación web para configurar parámetros, ejecutar el modelo y comparar escenarios.
+
+## Indicaciones del supervisor (obligatorias)
+
+- El objetivo es **mejorar** el modelo, no solo replicar la tesis, aunque cambien sus conclusiones numéricas.
+- Hacer transparente y ejecutable el modelo híbrido (ABM + juegos cooperativos + Q-learning).
+- **Documentar siempre qué se cambió, por qué y qué impacto tiene en los escenarios** → `docs/REGISTRO_DE_CAMBIOS.md`. Toda modificación al comportamiento del modelo agrega una fila allí.
+- Priorizar que el modelo corra de forma reproducible antes de perfeccionar la cartografía.
+- Plataforma aprobada: **aplicación web**.
+
+## Equipo y objetivos específicos
+
+Restricción: **10 semanas (14 oct – 22 dic 2026), máximo 15 h/semana por persona** (300 h en total). El alcance debe caber en eso.
+
+| Integrante | Objetivos específicos |
+| --- | --- |
+| I1: Christian Garzón (GitHub `chrisgzon`) | (1) Reconstruir el modelo NetLogo ejecutable a partir del código. **Hecho.** (2) Módulo de juego cooperativo en Python: coaliciones de hasta 5 campesinos, función característica v(S) y reparto por valor de Shapley, verificado con ≥ 5 casos de prueba. (3) Aplicación web desplegada: ≥ 5 parámetros configurables, cualquiera de los 5 escenarios, ≥ 4 indicadores en tablero comparativo, URL pública. También lidera el entorno espacial y el repositorio. |
+| I2: compañero (usuario de GitHub pendiente) | Documento ODD y datos de referencia; réplica en Python de agentes, reglas y escenarios, con validación estadística (Kolmogorov-Smirnov, α = 0,05, ≥ 3 de 5 indicadores); corrección de errores; análisis de ≥ 50 corridas y sensibilidad Morris con SALib (≥ 4 parámetros, media e IC 95 %). |
+
+## Cronograma (5 sprints de 2 semanas)
+
+| Sprint | Semanas | Contenido | Estado |
+| --- | --- | --- | --- |
+| 1 | S1–S2 (14–27 oct) | Revisión del modelo y ODD (ambos); reconstrucción NetLogo (I1); corridas de referencia y análisis exploratorio (I2); repositorio (I1); pre-informe | Reconstrucción, corridas, repositorio y pre-informe **hechos**. Pendientes: ODD y análisis exploratorio. |
+| 2 | S3–S4 (28 oct–10 nov) | Entorno espacial con rasterización de departamentos (I1, S3–S4); agentes, reglas y escenarios (I2); validación vs. NetLogo (I2, S4–S5) | Siguiente |
+| 3 | S5–S6 (11–24 nov) | Corrección de errores (I2); módulo de coaliciones, v(S) y Shapley (I1); pruebas unitarias (ambos) | |
+| 4 | S7–S8 (25 nov–8 dic) | Diseño experimental y corridas en lote, sensibilidad Morris (I2); aplicación web (I1) | |
+| 5 | S9–S10 (9–22 dic) | Despliegue de la app (I1); informe técnico final, manual de usuario y video (ambos) | |
+
+Fuera de alcance: aprendizaje por refuerzo del agente Estado, calibración con las encuestas de la tesis (no disponibles) y app móvil.
+
+## Estado del repositorio
+
+```
+netlogo/Legalizacion_Coca_Colombia_v0.nlogo   Modelo v0 reconstruido (formato NetLogo 6.4)
+data/referencia/referencia_v0_5x30.csv        150 corridas: 5 escenarios x semillas 1–30, 121 filas por corrida (ticks 0–120)
+data/referencia/resumen_referencia_v0.csv     Media ± IC 95 % al tick 120 por escenario
+data/gis/                                     Shapefile GADM 4.1 nivel 1 (no versionado: scripts/descargar_shapefile.py)
+docs/REGISTRO_DE_CAMBIOS.md                   C01–C11 (cambios en v0), E01–E19 (errores pendientes), pruebas realizadas
+docs/GUIA_EJECUCION_NETLOGO.md                Cómo correr NetLogo y BehaviorSpace
+docs/ODD.md                                   Plantilla del protocolo ODD (secciones 1–3: I1, 4–7: I2)
+src/coca_abm/config.py                        Dataclass Parametros con los valores por defecto de v0 y la tupla ESCENARIOS
+tests/                                        test_config.py y test_datos_referencia.py (6 pruebas, pasan)
+pyproject.toml                                Python >= 3.12; mesa>=3.5,<4, numpy, pandas, scipy, geopandas, rasterio, SALib, matplotlib; extras [app] streamlit/plotly y [dev] pytest/ruff/jupyter
+```
+
+## Modelo v0: lo que hay que saber
+
+- v0 conserva la lógica original. Los cambios mínimos (C01–C11) solo sirven para que compile, corra los 5 escenarios y sea reproducible: selector de escenario funcional, semilla configurable, respaldo rectangular si falla el GIS, sin `user-message` ni `wait`, sin extensión `sound` (no carga sin MIDI), sin `clear-all-plots` antes de exportar.
+- Mundo de 50 × 50 parches (-25..24). Con el shapefile real solo 636 parches caen dentro de Colombia; Nariño ocupa 20 y Cauca 16.
+- Corre sin interfaz con `netlogo-headless.sh --model ... --experiment referencia_5x30 --table salida.csv --threads N`, a unos 28 s por corrida.
+- El usuario abre el modelo en NetLogo 7: no se debe guardar el `.nlogo` desde la 7, porque cambia el formato.
+
+Errores del código original que v0 conserva a propósito (detalle en el registro). La versión en Python debe corregirlos, cada uno con su fila y una comparación antes y después:
+
+| ID | Error | Efecto |
+| --- | --- | --- |
+| E01 | `setup-patches` hace `set departamento ""` después del GIS | Sin multiplicadores regionales; agentes fuera del mapa; el escenario parcial no legaliza nada (0 parches; sin el error, 36) |
+| E02 | La confianza nunca se actualiza; `evaluar-politica` nunca se llama | Legitimidad fija en 0,30 |
+| E03 | Los stocks crecen igual sin importar las decisiones y no se cosechan | El área satura en 2.500 parcelas |
+| E04 | El pago atrasado del tick 100 nunca se ejecuta | total-realista = total-buena |
+| E05 | En parches legalizados el estado se fuerza a coca_legal | Cooperación del 100 % mecánica |
+| E06 | `formar-coaliciones` nunca se llama | No hay coaliciones, v(S) ni Shapley |
+| E07 | Las decisiones se ejecutan 2 veces por tick | |
+| E08 | Las transiciones se suman una vez por campesino | |
+| E09 | El evento de violencia anula la riqueza | |
+| E10 | Subsidios para todos y escalados dos veces | Pagos enormes; los pesos se saturan en ±100 |
+| E11 | Q-learning con pesos globales, sin exploración ni estado siguiente | |
+| E12 | Los policías no se mueven; `prob_eradication` no se usa al erradicar | |
+| E13 | Los desmovilizados se convierten en policías | 540 policías al final |
+| E14 | `setup` sobrescribe los deslizadores | |
+| E15 | `analizar-sensibilidad` está roto | |
+| E16 | Los parches fuera de Colombia quedan con departamento 0, no "" | 1.864 de 2.500 parches |
+| E17 | `estado_anterior` nunca se actualiza | Transiciones siempre en 0 |
+| E18 | El costo de procesamiento hace negativo el ingreso | Riqueza negativa en los escenarios totales |
+| E19 | `total_coca_area` se sobrescribe con la suma de stocks | **En el CSV de referencia, `total_coca_area` es suma de stocks, no parcelas** |
+
+Resultados de referencia al tick 120 (30 semillas): base y parcial ≈ 2.500 parcelas ilícitas, 44 % de cooperación, 500 armados. Los tres escenarios totales dan los mismos indicadores (0 ilícitas, 100 % de cooperación, 36 ± 1,7 armados) y solo difieren en el agravio. Legitimidad de 0,30 en todos.
+
+## Decisiones técnicas
+
+- **Arquitectura:** el entorno va en matrices NumPy (una por variable de parche) y los agentes son objetos Mesa. Módulos previstos en `src/coca_abm/`: `environment.py`, `agents/`, `economy.py`, `cooperative.py`, `learning.py`, `scenarios.py`, `model.py`.
+- **Entorno espacial:** rasterizar `gadm41_COL_1` (GeoPandas + rasterio) a la rejilla de 50 × 50 con la misma envolvente que usa NetLogo (`gis:set-world-envelope` sobre la extensión del shapefile, aprox. -81,84..-66,84 de longitud y -4,23..15,91 de latitud). Fuera de Colombia, valor nulo explícito, lo que corrige E16. Se necesita un modo legacy que reproduzca v0 para validar.
+- **Juego cooperativo:** implementación propia. Shapley exacto por permutaciones (≤ 5 miembros = 120 órdenes); verificar si el núcleo es no vacío con `scipy.optimize.linprog`. v(S) según la tesis: Σ[PL·qᵢ − cᵢ + α₁₀X₁₀ᵢ + α₂X₂ᵢ] + B(S) + E(S); los valores sin dato van como parámetros configurables documentados como supuestos. Caso de prueba conocido: v(A)=4, v(B)=3, v(C)=2, v(AB)=10, v(AC)=8, v(BC)=7, v(ABC)=15 → Shapley A=6,1667, B=5,1667, C=3,6667.
+- **App web:** Streamlit + Plotly, desplegada en Streamlit Community Cloud (gratis). Un gráfico por indicador (la riqueza aplasta la escala de los demás).
+- **Reproducibilidad:** `numpy.random.Generator` con semilla por corrida.
+
+## Forma de trabajo
+
+- `main` estable; ramas `feature/...` y `fix/E01-...`; se entra a `main` por pull request revisado por el otro integrante.
+- `pytest` debe pasar antes de cada commit o pull request; `ruff check` limpio.
+- Cada cambio de comportamiento del modelo lleva su fila en `docs/REGISTRO_DE_CAMBIOS.md` (ID, qué, por qué, impacto, verificado con).
+- No subir el shapefile (la licencia de GADM no permite redistribuirlo) ni salidas grandes, salvo los conjuntos de referencia acordados.
+- No hacer force push ni reescribir el historial. Si algo no coincide con lo esperado, detenerse y explicar.
+- Mensajes de commit en español, en imperativo o descriptivos.
+
+## Fuera del repositorio
+
+En OneDrive del usuario (`Trabajos\8 Semestre\Practica II\`): `ProyectoBase\` (los 2 Word de la tesis, que no se suben al repositorio), `ModeloNetLogo_v0\` (copia del modelo con el shapefile) y el pre-informe `ACTIVIDAD2_PracticaII_ChristianGarzon.docx` (Actividad 2, ya entregado).
