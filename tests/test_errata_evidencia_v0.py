@@ -36,7 +36,7 @@ def _codigo() -> str:
 
 def _procedimiento(nombre: str) -> str:
     patron = rf"^to {re.escape(nombre)}(?=[ \t\[]|$).*?^end\b"
-    m = re.search(patron, _codigo(), re.S | re.M)
+    m = re.search(patron, _codigo(), re.DOTALL | re.MULTILINE)
     assert m, f"No existe el procedimiento {nombre}"
     return m.group(0)
 
@@ -158,7 +158,7 @@ def test_err11_setup_reescribe_los_sliders_y_la_sensibilidad_reinicia_los_parame
         assert sentencia in setup
     assert "random-seed semilla" in setup  # C03: ya no es 42
     sens = _procedimiento("analizar-sensibilidad")
-    assert "random-seed new-seed" in sens and re.search(r"^\s*setup\s*$", sens, re.M)
+    assert "random-seed new-seed" in sens and re.search(r"^\s*setup\s*$", sens, re.MULTILINE)
 
 
 def test_err12_desmovilizacion_convierte_en_policias_con_probabilidad_sin_acotar():
@@ -231,7 +231,7 @@ def test_err04_la_coca_satura_en_2500_parcelas_y_coca_total_es_suma_de_stocks(da
 
 
 def test_err04_la_coca_de_cada_semilla_es_la_misma_en_todos_los_escenarios_hasta_el_tick_24(datos):
-    for tick in range(0, 25):
+    for tick in range(25):
         referencia = _serie(datos, "base", "coca_ilicita", tick)
         for esc in ESCENARIOS:
             assert np.array_equal(_serie(datos, esc, "coca_ilicita", tick), referencia)

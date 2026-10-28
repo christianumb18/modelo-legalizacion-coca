@@ -21,7 +21,6 @@ from __future__ import annotations
 
 import argparse
 import sys
-from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +30,7 @@ RAIZ = Path(__file__).resolve().parents[1]
 if str(RAIZ / "src") not in sys.path:
     sys.path.insert(0, str(RAIZ / "src"))
 
-from coca_abm import contrato  # noqa: E402
+from coca_abm import contrato
 
 TICKS_AUDITORIA: tuple[int, ...] = (0, 24, 60, 100, 120)
 METRICAS: tuple[str, ...] = (
@@ -155,7 +154,7 @@ def evidencias_puntuales(df: pd.DataFrame) -> pd.DataFrame:
     for esc in contrato.ESCENARIOS_VALIDOS:
         sub = df[df["escenario"] == esc]
 
-        def media(metrica: str, tick: int) -> float:
+        def media(metrica: str, tick: int, sub: pd.DataFrame = sub) -> float:
             return float(sub[sub["tick"] == tick][metrica].mean())
 
         filas.append({
@@ -193,7 +192,7 @@ def auditar(directorio: Path) -> dict:
         "df": df,
         "archivos_leidos": leidos,
         "archivos_omitidos": omitidos,
-        "corridas_total": int(len(corridas)),
+        "corridas_total": len(corridas),
         "corridas_por_escenario": corridas.groupby("escenario").size().to_dict(),
         "semillas_por_escenario": {
             e: sorted(g["semilla"].unique().tolist()) for e, g in corridas.groupby("escenario")
@@ -271,11 +270,11 @@ def reporte_markdown(res: dict) -> str:
         "",
         "## 2. Columnas frente al contrato de 17 columnas",
         "",
-        f"- Columnas crudas en el archivo ({len(res['columnas_crudas'])}): "
-        f"`{'`, `'.join(res['columnas_crudas'])}`",
+        (f"- Columnas crudas en el archivo ({len(res['columnas_crudas'])}): "
+         f"`{'`, `'.join(res['columnas_crudas'])}`"),
         f"- Columnas del archivo que NO pasan al contrato: `{'`, `'.join(res['columnas_extra_sin_contrato'])}`",
-        f"- Columnas del contrato que NO existen en el archivo: `{'`, `'.join(res['columnas_contrato_ausentes'])}` "
-        "(`run_id` y `semilla` salen de `[run number]` y `semilla`).",
+        (f"- Columnas del contrato que NO existen en el archivo: `{'`, `'.join(res['columnas_contrato_ausentes'])}` "
+         "(`run_id` y `semilla` salen de `[run number]` y `semilla`)."),
         f"- Esquema objetivo ({len(contrato.COLUMNAS_OFICIALES)}): `{'`, `'.join(contrato.COLUMNAS_OFICIALES)}`",
         "",
         "## 3. Variabilidad entre réplicas",
@@ -292,13 +291,13 @@ def reporte_markdown(res: dict) -> str:
         sub.columns = [f"std t{t}" for t in sub.columns]
         lineas += [f"**{metrica}**", "", _tabla_md(sub.reset_index()), ""]
     lineas += [
-        "La tabla completa (std, mínimo, máximo, IQR y media) está en "
-        "`docs/auditoria_150_corridas.csv`, sección `varianza`.",
+        ("La tabla completa (std, mínimo, máximo, IQR y media) está en "
+         "`docs/auditoria_150_corridas.csv`, sección `varianza`."),
         "",
         "## 4. Colapso entre escenarios",
         "",
-        "`max_abs_dif_medias`: máximo en el tiempo de |media A - media B|. "
-        "`max_abs_dif_pareada`: máximo en el tiempo y entre semillas de |A - B| con la misma semilla.",
+        ("`max_abs_dif_medias`: máximo en el tiempo de |media A - media B|. "
+         "`max_abs_dif_pareada`: máximo en el tiempo y entre semillas de |A - B| con la misma semilla."),
         "",
         _tabla_md(col[["escenario", "contraparte", "metrica", "n", "max_abs_dif_medias",
                        "max_abs_dif_pareada", "trayectorias_identicas"]]),
