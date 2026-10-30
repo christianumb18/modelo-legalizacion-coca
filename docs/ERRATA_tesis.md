@@ -2,7 +2,7 @@
 
 Proyecto: Modelo híbrido de legalización de la coca en Colombia (NetLogo → Python)
 Práctica Empresarial II, Universidad Manuela Beltrán, 2026
-Estado: en revisión por pull request (24 oct. 2026)
+Estado: acordado en PR #1 y actualizado (29 oct. 2026)
 
 En este documento consolido las diferencias entre lo que describe el capítulo de la tesis y lo que realmente ejecuta `netlogo/Legalizacion_Coca_Colombia_v0.nlogo`, cruzando la lectura línea por línea del código con las estadísticas de las 150 corridas de `data/referencia/`.
 
@@ -61,15 +61,15 @@ Otras diferencias entre el texto de la tesis y el código recibido:
 
 ## ERR-01. El departamento se borra después de cargar el GIS (E01, E16)
 
-**(a) Ubicación.** `setup-patches`, línea 242: `set departamento ""`. En `setup` se ejecuta `setup-gis` (línea 164) antes de `setup-patches` (línea 166). Además, `gis:apply-coverage` (línea 199) asigna `0` —y no `""`— a los parches fuera de Colombia (E16).
+**(a) Ubicación.** `setup-patches`, línea 242: `set departamento ""`. En `setup` se ejecuta `setup-gis` (línea 164) antes de `setup-patches` (línea 166). Además, `gis:apply-coverage` (línea 199) asigna `NaN` numérico —y no `""`— a los parches fuera de Colombia en NetLogo 6.4.0 y 7.0.4 (E16).
 
-**(b) Tesis frente a código.** La tesis plantea multiplicadores regionales de violencia y coca (Nariño 1,8; Cauca 1,6; Putumayo 1,5; Norte de Santander 1,4; Antioquia 1,2) y define el escenario `parcial` sobre Nariño y Cauca. Al vaciarse `departamento`, la condición `if departamento != ""` (línea 244) nunca entra y `activar-legalizacion` (línea 430) no marca ningún parche.
+**(b) Tesis frente a código.** La tesis plantea multiplicadores regionales de violencia y coca (Nariño 1,8; Cauca 1,6; Putumayo 1,5; Norte de Santander 1,4; Antioquia 1,2) y define el escenario `parcial` sobre Nariño y Cauca. Al vaciarse `departamento`, la condición `if departamento != ""` (línea 244) nunca entra y `activar-legalizacion` (línea 430) no marca ningún parche. Como consecuencia adicional, ningún campesino encuentra parche destino en `cosechar-y-mover` y todo grupo armado retrocede en `go`, dejando inmóviles a todos los agentes durante la corrida completa.
 
 **(c) Evidencia en datos.** Con la misma semilla, `coca_ilicita` y `coca_legal` en `parcial` son exactamente iguales a las de `base` en los ticks 24, 60 y 120 (diferencia máxima 0 en la sección 4 de la auditoría). En las pruebas documentadas en `docs/REGISTRO_DE_CAMBIOS.md` con el shapefile real se verificó que 636 de los 2.500 parches caen dentro de Colombia, con 20 parches en Nariño y 16 en Cauca.
 
 **(d) Corrección prevista.**
-- **v1:** quitar `set departamento ""` en `setup-patches`, convertir en `""` los parches que queden en `0` tras `gis:apply-coverage`, y restringir tanto la ubicación de agentes como los promedios `violencia_prom` y `presencia_ilicita_prom` a los parches con `departamento != ""` (dejando constancia del cambio de rango frente a `v0`).
-- **v2:** mantener la misma regla y exportar una grilla departamental fija (`data/processed/grilla_departamentos.csv`) para que NetLogo y Python compartan exactamente el mismo mapa discreto.
+- **v1:** quitar `set departamento ""` en `setup-patches`, limpiar con `if not is-string? departamento [ set departamento "" ]` los parches fuera de Colombia tras `gis:apply-coverage`, y restringir tanto la ubicación de agentes como los promedios `violencia_prom` y `presencia_ilicita_prom` a los parches con `departamento != ""` (implementado en Python con `data/referencia/departamentos_netlogo_50x50.csv` y el modo `corregido` de `environment.py`, C12).
+- **v2:** mantener la misma rejilla compartida (`data/referencia/departamentos_netlogo_50x50.csv`) para conservar exactamente el mismo mapa discreto entre NetLogo y Python.
 
 **(e) Pruebas.** Actuales: `test_err01_departamento_se_borra_despues_de_cargar_el_gis`, `test_err01_err04_base_y_parcial_tienen_la_misma_coca_semilla_a_semilla`. Para `v1`: `test_v1_parcial_legaliza_solo_nariño_y_cauca` y `test_v1_agentes_solo_en_parches_con_departamento`.
 
@@ -193,7 +193,7 @@ Otras diferencias entre el texto de la tesis y el código recibido:
 
 **(c) Evidencia.** Verificación estática en `setup` y comprobación en `docs/auditoria_150_corridas.md` (sección 3) de que las 150 corridas de `v0` sí tienen variabilidad efectiva entre las semillas 1 a 30 gracias a C03.
 
-**(d) Corrección prevista.** En **v1**, retirar de `setup` las asignaciones que pisan controles de interfaz y usar el vector oficial de semillas `1000..1049` (sección 2 del contrato). En **v2**, ejecutar el análisis de sensibilidad desde Python con `SALib` (método de Morris y barridos sobre `cumplimiento` y `prob_eradication`).
+**(d) Corrección prevista.** En **v1**, retirar de `setup` las asignaciones que pisan controles de interfaz, copiar `cumplimiento` en una variable interna `cumplimiento_actual` para no arrastrar cambios entre corridas de BehaviorSpace, ampliar el máximo del deslizador `semilla` y usar el vector oficial `1000..1049` (sección 2 del contrato). En **v2**, ejecutar el análisis de sensibilidad desde Python con `SALib` (método de Morris y barridos sobre `cumplimiento` y `prob_eradication`).
 
 **(e) Pruebas.** Actual: `test_err11_setup_reescribe_los_sliders_y_la_sensibilidad_reinicia_los_parametros`. Para `v1`: `test_v1_slider_cumplimiento_cambia_el_resultado` y `test_v1_misma_semilla_misma_serie`.
 
@@ -206,8 +206,8 @@ Otras diferencias entre el texto de la tesis y el código recibido:
 **(c) Evidencia en datos (hallazgo adicional propuesto como E20).** En `base` y `parcial`, con $\approx 2.056$ parches de coca ilícita en el tick 24 y legitimidad 0,30, la fórmula da $0{,}002 + 0{,}018 \times (1 - 2055{,}77 / 300) + 0{,}007 = -0{,}096 < 0$: nunca ocurre una sola desmovilización y `armados_activos` se queda exactamente en 500 en todas las semillas. En cambio, en `total-*`, como `coca_ilicita_actual` cae a 0 por decreto en el tick 24 (ERR-03), la probabilidad queda fija en $0{,}002 + 0{,}018 + 0{,}007 = 0{,}027$ durante los 96 ticks restantes. El valor esperado $500 \times (1 - 0{,}027)^{96} = 36{,}1$ coincide con la media observada en las corridas (36,1 con desviación de 4,9), lo que muestra que esa caída proviene de aplicar una tasa constante durante 96 pasos.
 
 **(d) Corrección prevista.**
-- **v1:** acotar la probabilidad a $[0, 1]$ con `max 0 (min 1 …)` y acordar por chat con Christian si ajustamos desde `v1` el denominador `coca_ilicita_max` al número de parches activos de Colombia o lo dejamos para `v2`.
-- **v2:** separar el retiro efectivo de actores armados de una fracción parametrizable de reincorporación institucional, vinculada a la legitimidad local dinámica (ERR-08).
+- **v1:** acotar la probabilidad a $[0, 1]$ con `max 0 (min 1 …)` manteniendo `coca_ilicita_max = 300` para limitarse a ajustes de cableado, y recalibrar ese denominador en `v2`.
+- **v2:** separar el retiro efectivo de actores armados de una fracción parametrizable de reincorporación institucional, vinculada a la legitimidad local dinámica (ERR-08) y al techo real de parches con coca en Colombia.
 
 **(e) Pruebas.** Actuales: `test_err12_desmovilizacion_convierte_en_policias_con_probabilidad_sin_acotar`, `test_err12_en_base_y_parcial_la_probabilidad_de_desmovilizar_es_negativa`, `test_err12_en_los_totales_los_armados_siguen_500_por_0_973_elevado_a_96`. Para `v1`/`v2`: propiedad `0 <= prob_desmovilizacion <= 1`.
 
@@ -241,4 +241,4 @@ Otras diferencias entre el texto de la tesis y el código recibido:
 
 - **Efecto aislado de `ERR-05`, `ERR-13` y `ERR-14`.** En esta fase `v0` se mantiene congelado como referencia, así que el cambio cuantitativo de esos tres ajustes lo mediremos directamente al correr `v1`.
 - **Script de gráficas de la tesis.** Las figuras del documento original mencionan un procesamiento en Python que no venía incluido en los insumos entregados, por lo que no es posible verificar cómo se construyeron esas tablas agregadas.
-- **Factor hectáreas por parcela (`HA_POR_PARCELA`).** Queda abierto bajo la decisión D-03 de `docs/CONTRATO_INTERFAZ.md` para calibrarlo en `v2` con los datos de UNODC.
+- **Factor hectáreas por parcela (`HA_POR_PARCELA`).** Queda acordado bajo la decisión D-03 de `docs/CONTRATO_INTERFAZ.md` para calibrarlo en `v2` sobre el corte del tick 24 de `v1` (253 000 ha UNODC).

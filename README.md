@@ -11,7 +11,7 @@ Práctica Empresarial II, Programa de Ingeniería de Software, Universidad Manue
 | Modelo NetLogo reconstruido (v0) | Listo: corre los 5 escenarios, probado en NetLogo 6.4.0 |
 | Datos de referencia (150 corridas) | Listos: `data/referencia/` |
 | Registro de cambios | En curso: `docs/REGISTRO_DE_CAMBIOS.md` |
-| Documento ODD | Pendiente: `docs/ODD.md` |
+| Documento ODD | Listo: `docs/ODD.md` |
 | Modelo en Python (Mesa) | Pendiente: `src/coca_abm/` |
 | Aplicación web | Pendiente: `app/` |
 
@@ -61,4 +61,4 @@ El shapefile de GADM no se sube al repositorio porque su licencia no permite red
 | Integrante | Responsabilidades |
 | --- | --- |
 | Christian David Garzón Pinilla (I1) | Reconstrucción NetLogo, entorno espacial, juego cooperativo, aplicación web |
-| [Compañero] (I2) | Documento ODD, validación del modelo, análisis de datos |
+| Juan Camilo López (I2) | Documento ODD, agentes y reglas en Python, validación del modelo, análisis de datos |

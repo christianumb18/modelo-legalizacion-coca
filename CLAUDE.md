@@ -30,14 +30,14 @@ Restricción: **10 semanas (14 oct – 22 dic 2026), máximo 15 h/semana por per
 | Integrante | Objetivos específicos |
 | --- | --- |
 | I1: Christian Garzón (GitHub `chrisgzon`) | (1) Reconstruir el modelo NetLogo ejecutable a partir del código. **Hecho.** (2) Módulo de juego cooperativo en Python: coaliciones de hasta 5 campesinos, función característica v(S) y reparto por valor de Shapley, verificado con ≥ 5 casos de prueba. (3) Aplicación web desplegada: ≥ 5 parámetros configurables, cualquiera de los 5 escenarios, ≥ 4 indicadores en tablero comparativo, URL pública. También lidera el entorno espacial y el repositorio. |
-| I2: compañero (usuario de GitHub pendiente) | Documento ODD y datos de referencia; réplica en Python de agentes, reglas y escenarios, con validación estadística (Kolmogorov-Smirnov, α = 0,05, ≥ 3 de 5 indicadores); corrección de errores; análisis de ≥ 50 corridas y sensibilidad Morris con SALib (≥ 4 parámetros, media e IC 95 %). |
+| I2: Juan Camilo López (GitHub `jcamilolopez`) | Documento ODD y datos de referencia; réplica en Python de agentes, reglas y escenarios, con validación estadística (Kolmogorov-Smirnov, α = 0,05, ≥ 3 de 5 indicadores); corrección de errores; análisis de ≥ 50 corridas y sensibilidad Morris con SALib (≥ 4 parámetros, media e IC 95 %). |
 
 ## Cronograma (5 sprints de 2 semanas)
 
 | Sprint | Semanas | Contenido | Estado |
 | --- | --- | --- | --- |
-| 1 | S1–S2 (14–27 oct) | Revisión del modelo y ODD (ambos); reconstrucción NetLogo (I1); corridas de referencia y análisis exploratorio (I2); repositorio (I1); pre-informe | Reconstrucción, corridas, repositorio y pre-informe **hechos**. Pendientes: ODD y análisis exploratorio. |
-| 2 | S3–S4 (28 oct–10 nov) | Entorno espacial con rasterización de departamentos (I1, S3–S4); agentes, reglas y escenarios (I2); validación vs. NetLogo (I2, S4–S5) | Siguiente |
+| 1 | S1–S2 (14–27 oct) | Revisión del modelo y ODD (ambos); reconstrucción NetLogo (I1); corridas de referencia y análisis exploratorio (I2); repositorio (I1); pre-informe | **Hecho** (ODD completo, auditoría de 150 corridas, contrato de interfaz y errata integrados). |
+| 2 | S3–S4 (28 oct–10 nov) | Entorno espacial con rasterización de departamentos (I1, S3–S4); agentes, reglas y escenarios (I2); validación vs. NetLogo (I2, S4–S5) | En curso (`environment.py` integrado). |
 | 3 | S5–S6 (11–24 nov) | Corrección de errores (I2); módulo de coaliciones, v(S) y Shapley (I1); pruebas unitarias (ambos) | |
 | 4 | S7–S8 (25 nov–8 dic) | Diseño experimental y corridas en lote, sensibilidad Morris (I2); aplicación web (I1) | |
 | 5 | S9–S10 (9–22 dic) | Despliegue de la app (I1); informe técnico final, manual de usuario y video (ambos) | |
@@ -50,13 +50,19 @@ Fuera de alcance: aprendizaje por refuerzo del agente Estado, calibración con l
 netlogo/Legalizacion_Coca_Colombia_v0.nlogo   Modelo v0 reconstruido (formato NetLogo 6.4)
 data/referencia/referencia_v0_5x30.csv        150 corridas: 5 escenarios x semillas 1–30, 121 filas por corrida (ticks 0–120)
 data/referencia/resumen_referencia_v0.csv     Media ± IC 95 % al tick 120 por escenario
+data/referencia/departamentos_netlogo_50x50.csv Rejilla exportada de NetLogo 6.4.0 (636 parches en Colombia)
 data/gis/                                     Shapefile GADM 4.1 nivel 1 (no versionado: scripts/descargar_shapefile.py)
-docs/REGISTRO_DE_CAMBIOS.md                   C01–C11 (cambios en v0), E01–E19 (errores pendientes), pruebas realizadas
+docs/REGISTRO_DE_CAMBIOS.md                   C01–C12 (cambios en v0 y entorno Python), E01–E19 (errores pendientes), pruebas
+docs/CONTRATO_INTERFAZ.md                     Esquema de 17 columnas, semillas 1000..1049, paridad y decisiones D-01..D-05
+docs/ERRATA_tesis.md                          Discrepancias tesis vs código (ERR-01..ERR-14)
+docs/auditoria_150_corridas.{md,csv}          Auditoría estadística de las 150 corridas de v0
 docs/GUIA_EJECUCION_NETLOGO.md                Cómo correr NetLogo y BehaviorSpace
-docs/ODD.md                                   Plantilla del protocolo ODD (secciones 1–3: I1, 4–7: I2)
+docs/ODD.md                                   Protocolo ODD completo (secciones 1–3: I1, 4–7: I2)
 src/coca_abm/config.py                        Dataclass Parametros con los valores por defecto de v0 y la tupla ESCENARIOS
-tests/                                        test_config.py y test_datos_referencia.py (6 pruebas, pasan)
-pyproject.toml                                Python >= 3.12; mesa>=3.5,<4, numpy, pandas, scipy, geopandas, rasterio, SALib, matplotlib; extras [app] streamlit/plotly y [dev] pytest/ruff/jupyter
+src/coca_abm/contrato.py                      Validador y adaptador del esquema oficial de 17 columnas
+src/coca_abm/environment.py                   Entorno espacial NumPy (modos legacy, legacy_sin_e01 y corregido)
+tests/                                        79 pruebas automatizadas (config, referencia, contrato, errata y entorno)
+pyproject.toml                                Python >= 3.12; mesa>=3.5,<4, networkx, numpy, pandas, scipy, geopandas, rasterio, SALib, statsmodels, matplotlib; extras [app] y [dev]
 ```
 
 ## Modelo v0: lo que hay que saber
@@ -85,7 +91,7 @@ Errores del código original que v0 conserva a propósito (detalle en el registr
 | E13 | Los desmovilizados se convierten en policías | 540 policías al final |
 | E14 | `setup` sobrescribe los deslizadores | |
 | E15 | `analizar-sensibilidad` está roto | |
-| E16 | Los parches fuera de Colombia quedan con departamento 0, no "" | 1.864 de 2.500 parches |
+| E16 | Los parches fuera de Colombia quedan con `NaN` numérico, no `""` | 1.864 de 2.500 parches |
 | E17 | `estado_anterior` nunca se actualiza | Transiciones siempre en 0 |
 | E18 | El costo de procesamiento hace negativo el ingreso | Riqueza negativa en los escenarios totales |
 | E19 | `total_coca_area` se sobrescribe con la suma de stocks | **En el CSV de referencia, `total_coca_area` es suma de stocks, no parcelas** |
