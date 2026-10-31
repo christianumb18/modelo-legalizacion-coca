@@ -98,6 +98,13 @@ MAPA_BEHAVIORSPACE: dict[str, str] = {
 }
 COLUMNAS_BEHAVIORSPACE_SIN_CONTRATO: tuple[str, ...] = ("exportar_imagenes?", "erradicaciones_tick")
 
+# En NetLogo v1 los promedios se calculan solo sobre los parches de Colombia (D-02) y se
+# registran con estos nombres, que reemplazan a las métricas `mean [...] of patches` de v0.
+ALIAS_BEHAVIORSPACE_V1: dict[str, str] = {
+    "violencia_promedio": "mean [violencia_level] of patches",
+    "presencia_ilicita_promedio": "mean [presencia_ilicita] of patches",
+}
+
 
 class ContratoError(ValueError):
     """El archivo o DataFrame no cumple el contrato de interfaz."""
@@ -107,16 +114,23 @@ class ContratoError(ValueError):
 # Adaptador y validador
 # --------------------------------------------------------------------------------------
 def desde_behaviorspace(df: pd.DataFrame, version_modelo: str = "v0") -> pd.DataFrame:
-    """Convierte una tabla de BehaviorSpace de v0 al esquema oficial de 17 columnas.
+    """Convierte una tabla de BehaviorSpace de v0 o v1 al esquema oficial de 17 columnas.
 
-    `tamano_coalicion_prom` vale 0.0 porque en v0 `formar-coaliciones` nunca se invoca (E06).
+    Acepta los nombres de métrica de v1 (`ALIAS_BEHAVIORSPACE_V1`). Si la tabla no trae
+    `tamano_coalicion_promedio`, `tamano_coalicion_prom` vale 0.0: en v0 y v1
+    `formar-coaliciones` nunca se invoca (E06).
     """
+    df = df.rename(columns={a: o for a, o in ALIAS_BEHAVIORSPACE_V1.items() if a in df.columns})
     faltantes = [c for c in MAPA_BEHAVIORSPACE if c not in df.columns]
     if faltantes:
         raise ContratoError(f"Faltan columnas de BehaviorSpace: {faltantes}")
     salida = df[list(MAPA_BEHAVIORSPACE)].rename(columns=MAPA_BEHAVIORSPACE).copy()
     salida.insert(0, "version_modelo", version_modelo)
-    salida["tamano_coalicion_prom"] = 0.0
+    salida["tamano_coalicion_prom"] = (
+        df["tamano_coalicion_promedio"].astype(float)
+        if "tamano_coalicion_promedio" in df.columns
+        else 0.0
+    )
     return salida[list(COLUMNAS_OFICIALES)]
 
 
