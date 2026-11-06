@@ -2,7 +2,7 @@
 
 Proyecto: Modelo híbrido de legalización de la coca en Colombia (NetLogo → Python)
 Práctica Empresarial II, Universidad Manuela Beltrán, 2026
-Estado: propuesta para revisión y pull request (24 oct. 2026)
+Estado: acordado en PR #1 y actualizado con precisiones técnicas (29 oct. 2026)
 
 En este documento dejo definida la interfaz común entre NetLogo y Python para ir avanzando. Una vez lo revisemos y quede integrado en `main`, cualquier ajuste posterior al esquema o a las semillas lo hacemos por pull request con revisión del otro. La implementación en código de estas reglas está en [`src/coca_abm/contrato.py`](../src/coca_abm/contrato.py).
 
@@ -17,7 +17,7 @@ Resumen de lo que encontré al revisar `main` (commit `f35c09e`, 24 oct. 2026):
 | H3 | `random-seed 42` ya quedó reemplazado por `random-seed semilla` en C03, así que solo hace falta fijar el rango oficial de semillas para `v1` y `v2`. | `netlogo/Legalizacion_Coca_Colombia_v0.nlogo`, línea 123 (`setup`) |
 | H4 | `append-csv` (el CSV individual de cada corrida) se ejecuta dentro de `go` antes de `tick` y antes de sobrescribir `total_coca_area`: escribe 120 filas (ticks 0 a 119), sin el estado inicial, y deja `coca_total` como conteo. En cambio, la tabla de BehaviorSpace registra 121 filas y guarda `total_coca_area` como suma de stocks (E19). | `to append-csv`, `to go` |
 | H5 | Para completar la trazabilidad sin alterar las 13 columnas que ya escribe `append-csv`, reutilizo `semilla` y `run_id` (`[run number]` en BehaviorSpace) y agrego `version_modelo` y `tamano_coalicion_prom` (a partir de `tamano_coalicion_promedio`). | `src/coca_abm/contrato.py` |
-| H6 | En `README.md` la tabla "Integrantes" tiene un reparto preliminar distinto al que propongo en la sección 4 para dividir limpiamente NetLogo/ODD y Python/web. Cuando lo confirmemos por chat, actualizamos `README.md`. | `README.md`, sección "Integrantes" |
+| H6 | Se mantiene el reparto de responsabilidades definido en `README.md` y `CLAUDE.md`, de modo que ambos integrantes desarrollamos módulos en Python sin pisarnos carpetas. | `README.md`, `CLAUDE.md` |
 | H7 | En `src/coca_abm/` por ahora estaba `config.py`; en esta rama sumo `contrato.py` con el validador antes de escribir el motor en Python. | `src/coca_abm/` |
 
 ## 1. Esquema único de salida CSV (17 columnas)
@@ -51,7 +51,7 @@ Separador `,`, punto decimal `.`, codificación UTF-8, encabezado en la primera 
 
 - En `v0` y `v1` las áreas están en **parcelas** (un parche del mundo de 50 × 50 = 2.500 parches, o 41 × 41 = 1.681 en el respaldo rectangular). El texto de la tesis alterna entre "ha" y "parcelas", pero el código solo cuenta parches.
 - En el código no existe un factor de conversión a hectáreas: `objetivo_coca = 253` alude a las 253 000 ha de UNODC 2023 indicadas por el supervisor, mientras que la serie en parcelas llega a 2.500.
-- En `v2` las columnas 6 a 8 se expresarán en **hectáreas equivalentes** (`ha = parcelas × HA_POR_PARCELA`), calibrando `HA_POR_PARCELA` en `src/coca_abm/config.py` para que el área inicial con coca sume 253 000 ha (decisión D-03).
+- En `v2` las columnas 6 a 8 se expresarán en **hectáreas equivalentes** (`ha = parcelas × HA_POR_PARCELA`), calibrando `HA_POR_PARCELA` en `src/coca_abm/config.py` sobre el corte prepolítica del **tick 24** de `v1` para que sume 253 000 ha (decisión D-03; en los ticks 0 y 1 de `v0` ningún parche supera aún `stock_coca > 0.7`, y cada "parcela" es una unidad abstracta del modelo, no las ≈ 200 000 ha físicas de la celda).
 - La unidad queda determinada por `version_modelo`, de modo que no hace falta agregar una columna 18.
 
 ### 1.2 Reglas del validador
@@ -66,7 +66,7 @@ Separador `,`, punto decimal `.`, codificación UTF-8, encabezado en la primera 
 
 - **Semillas oficiales:** `COMMON_SEEDS = list(range(1000, 1050))`, enteros consecutivos e iguales para los 5 escenarios, es decir, **250 corridas por versión** y por implementación (NetLogo `v1`, Python `v1` y luego Python `v2`).
 - **Por qué no usar 1..30:** `data/referencia/` (`v0`, semillas 1 a 30) se conserva intacto como línea base. Usar 1000..1049 evita confundir archivos de `v0` con corridas nuevas y sube el tamaño muestral a n = 50.
-- **En NetLogo:** como `setup` ya usa `random-seed semilla` (C03), en el experimento `referencia_v1_5x50` de BehaviorSpace basta definir `<steppedValueSet variable="semilla" first="1000" step="1" last="1049"/>`, dejando `escenario` como variable externa y `repetitions="1"`, sin que `setup` sobrescriba `semilla`.
+- **En NetLogo:** como `setup` ya usa `random-seed semilla` (C03), en `v1` se amplía el máximo del deslizador `semilla` (de 1000 a 100000) y en el experimento `referencia_v1_5x50` de BehaviorSpace se define `<steppedValueSet variable="semilla" first="1000" step="1" last="1049"/>`, dejando `escenario` como variable externa y `repetitions="1"`, sin que `setup` sobrescriba `semilla`.
 - **En Python:** crear `rng = np.random.default_rng(semilla)` una sola vez al iniciar la corrida y pasarlo explícitamente a cada submodelo (sin `np.random.seed`, módulo `random` ni generadores globales).
 - **Alcance de compartir semillas entre escenarios:** la misma semilla garantiza **las mismas condiciones iniciales** hasta el tick 24. A partir de ahí cada política activa ramas distintas (por ejemplo, `desmovilizacion-armados` solo corre cuando `legalizacion = true`), por lo que el consumo del generador se separa y las comparaciones entre escenarios deben tratarse como muestras independientes.
 - **Comparación entre NetLogo y Python:** NetLogo usa el Mersenne Twister de la JVM y el orden aleatorio propio de `ask`, mientras que NumPy usa PCG64. Aunque ambos reciban `1000..1049`, no van a producir la misma trayectoria semilla a semilla; la equivalencia se evalúa sobre la distribución de las 50 corridas por escenario ([Axtell et al., 1996](https://doi.org/10.1007/BF01299065); [Wilensky y Rand, 2007](https://www.jasss.org/10/4/2.html)).
@@ -97,40 +97,40 @@ $$\text{NMAE}_m = \frac{1}{121}\sum_{t=0}^{120}\frac{|\bar{x}_{NL}(t)-\bar{x}_{P
 
 Si algún indicador se sale de estos márgenes, en vez de relajar el umbral documentamos la causa (orden de actualización, redondeo o consumo de números aleatorios) en `docs/reporte_paridad_v1.md` y corregimos donde corresponda.
 
-## 4. Checklist de acuerdos par PR
+## 4. Checklist de acuerdos cerrados en PR #1
 
-Dejo esta lista para que la revises cuando tengas tiempo y me confirmes por chat (o directamente en los comentarios del PR) si estás de acuerdo o si ajustamos algún punto:
+Acuerdos revisados entre ambos integrantes para mantener alineados NetLogo y Python:
 
 **1. Revisión de las 150 corridas de `v0` (`docs/auditoria_150_corridas.md`)**
-- [ ] Revisados los resultados sobre `data/referencia/`: las 150 corridas tienen variabilidad efectiva entre las 30 semillas, `legitimidad_prom` permanece en 0,30, `parcial` coincide con `base` en coca ilícita/legal y `total-buena` es idéntica a `total-realista` semilla a semilla.
-- [ ] Documentada la diferencia frente al texto de la tesis ("120 corridas con semilla 42" frente a 30 semillas por escenario en `v0`).
+- [x] Revisados los resultados sobre `data/referencia/`: las 150 corridas tienen variabilidad efectiva entre las 30 semillas, `legitimidad_prom` permanece en 0,30, `parcial` coincide con `base` en coca ilícita/legal y `total-buena` es idéntica a `total-realista` semilla a semilla.
+- [x] Documentada la diferencia frente al texto de la tesis ("120 corridas con semilla 42" frente a 30 semillas por escenario en `v0`).
 
 **2. Esquema CSV de 17 columnas y 50 semillas**
-- [ ] De acuerdo con los nombres y el orden de las 17 columnas (sección 1), manteniendo `semilla`.
-- [ ] De acuerdo con registrar el tick 0 tras `setup` y cada tick *t* después de `tick` (121 filas por corrida).
-- [ ] De acuerdo con promediar `violencia_prom` y `presencia_ilicita_prom` solo sobre parches dentro de Colombia (`departamento != ""`) a partir de `v1` (D-02).
-- [ ] De acuerdo con unificar `coca_total = coca_ilicita + coca_legal` en `v1` (corrigiendo E19).
-- [ ] De acuerdo con usar las semillas `1000..1049` (`referencia_v1_5x50`, escenario externo y semilla interna).
+- [x] De acuerdo con los nombres y el orden de las 17 columnas (sección 1), manteniendo `semilla`.
+- [x] De acuerdo con registrar el tick 0 tras `setup` y cada tick *t* después de `tick` (121 filas por corrida).
+- [x] De acuerdo con promediar `violencia_prom` y `presencia_ilicita_prom` solo sobre parches dentro de Colombia (`departamento != ""`) a partir de `v1` (D-02).
+- [x] De acuerdo con unificar `coca_total = coca_ilicita + coca_legal` en `v1` (corrigiendo E19).
+- [x] De acuerdo con usar las semillas `1000..1049` (`referencia_v1_5x50`, escenario externo y semilla interna, subiendo el tope del deslizador `semilla` en NetLogo `v1`).
 
-**3. Alcance de correcciones para NetLogo `v1` (solo cableado, sin cambiar ecuaciones económicas)**
-- [ ] 1. `[ERR-01]` Conservar `departamento` tras `setup-gis` (E01) y limpiar a `""` los parches con `0` fuera de Colombia (E16).
-- [ ] 2. `[ERR-05]` Dejar un solo ciclo de campesinos y un solo decaimiento de violencia por tick en `go` (E07).
-- [ ] 3. `[ERR-06]` Actualizar `estado_anterior` y mover la suma de `transiciones_acumuladas` fuera del bucle por agente (E08, E17).
-- [ ] 4. `[ERR-04]` Dejar una única definición de `total_coca_area` como conteo de parcelas (E19).
-- [ ] 5. `[ERR-02]` Mover la condición del tick 100 de `total-realista` a `go` conservando `cumplimiento = 0.85` hasta el tick 99 (E04).
-- [ ] 6. `[ERR-13]` Corregir el choque de violencia para restar el 10 % de la riqueza sin multiplicar por `scale_factor` (E09).
-- [ ] 7. `[ERR-14]` Incorporar `prob_eradication` dentro de `erradicacion-y-subsidios` (E12).
-- [ ] 8. `[ERR-11]` Quitar en `setup` las reasignaciones fijas que pisan los deslizadores de la interfaz (E14).
-- [ ] 9. `[ERR-12]` Acotar la probabilidad de desmovilización a `[0, 1]` y revisar `coca_ilicita_max` (nuevo hallazgo propuesto como E20).
-- [ ] 10. Ajustar la salida CSV al esquema de 17 columnas y correr el lote `referencia_v1_5x50`.
-- [ ] Confirmado que los cambios estructurales quedan para Python `v2`: `ERR-03` (E05), `ERR-07` (E06, juego cooperativo y Shapley), `ERR-08` (E02, legitimidad dinámica), `ERR-09` (E10 y E18, escalas monetarias), `ERR-10` (E11, Q-learning individual) y la dinámica de stocks de `ERR-04` (E03).
+**3. Alcance de correcciones para NetLogo `v1` y Python `v1` (solo cableado, sin cambiar ecuaciones económicas)**
+- [x] 1. `[ERR-01]` Conservar `departamento` tras `setup-gis` (E01) y limpiar a `""` los parches fuera de Colombia con `if not is-string? departamento [ set departamento "" ]`, ya que `gis:apply-coverage` asigna `NaN` numérico (E16).
+- [x] 2. `[ERR-05]` Dejar un solo ciclo de campesinos y un solo decaimiento de violencia por tick en `go` (E07).
+- [x] 3. `[ERR-06]` Actualizar `estado_anterior` y mover la suma de `transiciones_acumuladas` fuera del bucle por agente (E08, E17).
+- [x] 4. `[ERR-04]` Dejar una única definición de `total_coca_area` como conteo de parcelas (E19).
+- [x] 5. `[ERR-02]` Quitar `total-realista` del `set cumplimiento 1.0` en el tick 24 y mover `if escenario = "total-realista" and ticks = 100 [ set cumplimiento 1.0 ]` a `go`, dejando pagos retroactivos acumulados para `v2` (E04).
+- [x] 6. `[ERR-13]` Corregir el choque de violencia para restar el 10 % de la riqueza sin multiplicar por `scale_factor` (E09).
+- [x] 7. `[ERR-14]` Incorporar `prob_eradication` dentro de `erradicacion-y-subsidios` (E12).
+- [x] 8. `[ERR-11]` Quitar en `setup` las reasignaciones fijas que pisan deslizadores y manejar una variable interna `cumplimiento_actual` inicializada desde `cumplimiento` para no arrastrar el valor entre corridas de BehaviorSpace (E14).
+- [x] 9. `[ERR-12]` Acotar la probabilidad de desmovilización a `[0, 1]` manteniendo `coca_ilicita_max = 300` en `v1` y recalibrándolo en `v2` (E20).
+- [x] 10. Ajustar la salida CSV al esquema de 17 columnas y correr el lote `referencia_v1_5x50`.
+- [x] Confirmado que los cambios estructurales quedan para Python `v2`: `ERR-03` (E05), `ERR-07` (E06, juego cooperativo y Shapley), `ERR-08` (E02, legitimidad dinámica), `ERR-09` (E10 y E18, escalas monetarias), `ERR-10` (E11, Q-learning individual) y la dinámica de stocks de `ERR-04` (E03).
 
-## 5. Decisiones abiertas por confirmar en chat
+## 5. Registro de decisiones acordadas
 
-| ID | Tema | Propuesta | Quién lo ejecuta |
+| ID | Tema | Acuerdo cerrado | Quién lo ejecuta |
 | --- | --- | --- | --- |
 | D-01 | Nombres de las 4 columnas nuevas | `version_modelo`, `run_id`, `semilla`, `tamano_coalicion_prom` | Ambos |
-| D-02 | Promediar violencia y presencia ilícita solo en parches de Colombia | Sí, en `v1` y `v2`, dejando nota del cambio frente a `v0` en el registro | Christian (I1) en NetLogo / Juan Camilo (I2) en Python |
-| D-03 | Factor parcelas → hectáreas (`HA_POR_PARCELA`) | Calibrarlo en `v2` con la referencia de 253 000 ha (UNODC) | Juan Camilo (I2) |
-| D-04 | Versión oficial de NetLogo para corridas por lotes | Mantener **NetLogo 6.4.0** en todas las corridas oficiales (evitar mezclar con NetLogo 7) | Christian (I1) |
-| D-05 | Ajuste de la tabla de integrantes en `README.md` | Adoptar el reparto 50/50 de la sección 4 | Ambos |
+| D-02 | Promediar violencia y presencia ilícita solo en parches de Colombia | Sí, en `v1` y `v2`, dejando nota del cambio frente a `v0` en el registro (implementado en Python con `Entorno.promedio`, C12) | Christian (I1) en NetLogo / Juan Camilo (I2) en Python |
+| D-03 | Factor parcelas → hectáreas (`HA_POR_PARCELA`) | Calibrarlo en `v2` tomando como referencia el tick 24 de `v1` (253 000 ha UNODC) y documentando que la parcela no es el área física del parche | Juan Camilo (I2) |
+| D-04 | Versión oficial de NetLogo para corridas por lotes | Mantener **NetLogo 6.4.0** en todas las corridas oficiales | Christian (I1) |
+| D-05 | Reparto de responsabilidades en el equipo | Mantener la distribución de `README.md` y `CLAUDE.md` (I1: NetLogo, entorno espacial, juego cooperativo, ODD 1–3 y app web; I2: ODD 4–7, agentes/reglas/escenarios en Python, validación, lotes y sensibilidad) | Ambos |
