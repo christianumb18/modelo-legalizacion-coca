@@ -4,7 +4,7 @@ Protocolo ODD (Overview, Design concepts, Details), según Grimm et al. (2020). 
 
 Responsables: secciones 1 a 3, I1; secciones 4 a 7, I2.
 
-En este documento, "el código" es `netlogo/Legalizacion_Coca_Colombia_v0.nlogo`. Los identificadores E01–E19 remiten a los errores documentados en `docs/REGISTRO_DE_CAMBIOS.md`.
+En este documento, "el código" es `netlogo/Legalizacion_Coca_Colombia_v0.nlogo`. Los identificadores E01–E20 remiten a los errores documentados en `docs/REGISTRO_DE_CAMBIOS.md` y `docs/ERRATA_tesis.md`.
 
 ## 1. Propósito y patrones
 
@@ -48,7 +48,7 @@ Los patrones sirven para juzgar si el modelo reproduce lo esperado. Se distingue
 | La calidad del cumplimiento importa | total-buena > total-realista > total-mala | Los tres totales dan los mismos indicadores; solo difieren el agravio y la riqueza | Legitimidad fija (E02) y pago atrasado inactivo (E04) |
 | La legalización parcial reduce la coca en Nariño y Cauca | Esperado | Parcial igual a base | El departamento se borra al inicializar (E01) |
 
-_Por completar con las cifras de la tesis (`ProyectoBase/`) para cada patrón esperado._
+Cifras reportadas en la Tabla 11 de la tesis (dos cortes temporales por celda, sin tick explícito en el original): coca ilícita 275 / 300 en `base`, 1.250 / 2.500 en `parcial` y 50→0 o 250→0 en `total-*`; cooperación 32 / 30 % en `base`, 42 / 40 % en `parcial`, 40 / 35 % en `total-mala` y `total-buena`, y 70 / 100 % en `total-realista`; legitimidad 0,30 / 0,30 en Tabla 11 (aunque el texto menciona 0,35 en `parcial` y 0,60 en `total-buena`); armados activos 500 / 500 en `base` y `parcial`, y reducción de 250 a 100, 50 y 0 en `total-mala`, `total-buena` y `total-realista`.
 
 ## 2. Entidades, variables de estado y escalas
 
@@ -170,16 +170,166 @@ Procedimientos que existen pero nunca se llaman: `formar-coaliciones` (E06), `ev
 
 ## 4. Conceptos de diseño
 
-_Pendiente._ Emergencia, adaptación (Q-learning), objetivos, aprendizaje, predicción, percepción, interacción (dilema con vecinos), estocasticidad, colectivos (coaliciones), observación.
+### 4.1 Principios básicos
+
+El modelo articula tres enfoques teóricos sobre la transición de economías ilícitas a legales:
+
+1. **Agravio relativo e incentivos institucionales** (inspirado en Epstein, 2002): cada campesino contrasta el retorno potencial de la coca ilícita con la suma de ingresos legales y transferencias estatales del PNIS, ponderado por su desconfianza hacia el Estado (`1 - confianza`).
+2. **Dilema social en vecindad y acción colectiva:** la rentabilidad de optar por cultivos legales (`cacao` o `coca_legal`) frente a `coca_ilicita` depende de cuántos vecinos cooperan o desertan en el radio `vision`. Aunque el marco teórico de la tesis plantea un juego cooperativo con función característica $v(S)$, reparto por valor de Shapley y verificación del núcleo, en `v0` dicho bloque nunca se invoca (E06).
+3. **Aprendizaje por refuerzo con aproximación lineal:** la elección entre `cacao` y `coca_ilicita` compara dos funciones lineales de valor de acción evaluadas sobre tres características locales (`grievance`, `net_risk` y densidad vecinal).
+
+### 4.2 Emergencia
+
+En el diseño conceptual deberían emerger la trayectoria territorial de sustitución, el porcentaje de cooperación y el ritmo de desmovilización armada. En `v0`, sin embargo, buena parte de las salidas agregadas está determinada de forma mecánica por errores del código original:
+
+- el área con coca crece de manera exógena hasta saturar los 2.500 parches sin intervención de las decisiones campesinas ni de la erradicación (E03);
+- en los escenarios `total-*`, desde el tick 24 todos los parches pasan a `legalizado = true`, la coca ilícita cae a 0 por definición y el estado de los campesinos se fija en `coca_legal` elevando la cooperación al 100 % (E05);
+- la legitimidad permanece constante en 0,30 (E02) y el conteo de transiciones en 0 (E17);
+- sí emergen de la interacción local y del aprendizaje la fracción de cooperación en `base` y `parcial` (≈ 44 % al tick 120), la dispersión de riqueza y agravio entre semillas, y la secuencia aleatoria de erradicaciones policiales.
+
+### 4.3 Adaptación
+
+Los campesinos adaptan su comportamiento por tres vías:
+
+1. eligen su cultivo (`estado`) comparando las aproximaciones lineales `q-cacao-approx` y `q-coca-approx`, salvo imposición directa de `coca_legal` en parches legalizados (E05);
+2. adoptan, con probabilidad 0,25 por ronda, la `aversion_riesgo` del vecino con mayor `riqueza` dentro de su radio de visión;
+3. intentan reubicarse con probabilidad `umbral_movimiento` (0,40) hacia un parche con departamento válido (inactivo en `v0` por E01).
+
+Los grupos armados intentan desplazarse un parche en dirección aleatoria cada tick (también anulado en `v0` por E01) y, cuando `legalizacion = true`, pueden desmovilizarse y pasar a `policias` (E13). Los policías mantienen posición fija y erradican de forma reactiva (E12).
+
+### 4.4 Objetivos
+
+Los campesinos buscan incrementar el retorno económico de cada ciclo descontando implícitamente el riesgo percibido, aunque no optimizan una función de utilidad intertemporal explícita: la elección es codiciosa (*greedy*) respecto a los valores estimados `q-cacao-approx` y `q-coca-approx`, con empate resuelto hacia `coca_ilicita`. Policías y grupos armados siguen reglas de comportamiento sin función objetivo explícita.
+
+### 4.5 Aprendizaje
+
+En `v0` coexisten dos esquemas de aprendizaje por refuerzo desacoplados (E11):
+
+1. **Aproximación lineal global (`decidir-cultivo`), que gobierna la decisión:** dos vectores de pesos de dimensión $1 \times 3$, `weights-cacao` y `weights-coca`, inicializados en 0,1 y **compartidos por los 994 campesinos**. En cada turno del agente se actualizan con tasa $\alpha = 0{,}1$ usando la recompensa escalada del turno previo (`pago / scale_factor`), sin término de estado siguiente ($\gamma = 0$ efectivo en la regla lineal), sin exploración ($\varepsilon = 0$) y con recorte componente a componente en $[-100, 100]$.
+2. **Q-learning tabular individual (`cosechar-y-mover`), sin efecto en la decisión:** cada campesino actualiza `q-cacao` o `q-coca` con $\alpha = 0{,}1$, $\gamma = 0{,}9$ y recompensa `pago - net_risk`, pero ninguna regla posterior lee esas dos variables.
+
+### 4.6 Predicción
+
+La predicción de retornos futuros es implícita: en la regla activa proviene del producto interno entre los pesos globales y `state-features`, mientras que la anticipación descontada $\gamma \max(Q_{\text{cacao}}, Q_{\text{coca}})$ solo se calcula en la actualización tabular inactiva (E11).
+
+### 4.7 Percepción
+
+- **Campesinos:** leen sin error las variables de su parche actual (`stock_coca`, `stock_cacao`, `capacidad`, `presencia_ilicita`, `violencia_level`, `legalizado`), el parámetro global `cumplimiento`, el estado y la riqueza de `campesinos in-radius effective_vision` (radio 3, que en NetLogo **incluye al propio agente**), y los pesos globales `weights-cacao` y `weights-coca`.
+- **Policías:** detectan a los campesinos con `estado = "coca_ilicita"` en radio 2.
+- **Grupos armados:** leen el `departamento` del parche destino al moverse y, durante la desmovilización, observan el conteo global de parches con coca ilícita y la confianza media de los campesinos en radio 5 (usando `legitimidad` global si no hay ninguno cercano, C09).
+
+### 4.8 Interacción
+
+- **Campesino–campesino:** juego simultáneo por vecindad en radio 3 (con pagos proporcionales al número de cooperadores `num_C` y desertores `num_D`) e imitación social de `aversion_riesgo` hacia el vecino más rico.
+- **Policía–campesino:** erradicación directa en radio 2, cambiando `estado` de `"coca_ilicita"` a `"cacao"`.
+- **Armado–entorno–campesino:** interacción indirecta mediada por los parches; los armados incrementan `presencia_ilicita` y `violencia_level` en radio 2 y en su parche actual, lo que eleva `net_risk` y dispara choques de pérdida patrimonial sobre los campesinos ubicados en parches con `violencia_level > 0,7`.
+
+### 4.9 Estocasticidad
+
+Toda la aleatoriedad proviene de un único generador inicializado con `random-seed semilla` (C03). Interviene en:
+
+- la asignación inicial de stocks, capacidades, presencia ilícita y violencia normal en los parches, así como la posición, riqueza y aversión al riesgo iniciales de los agentes;
+- el orden aleatorio de ejecución de `ask patches`, `ask campesinos`, `ask armados` y `ask policias` en cada tick;
+- las ramas de procesamiento ilícito en `calcular-grievance` (probabilidad 0,10 de clorhidrato y 0,35 de pasta más clorhidrato frente a hoja);
+- el ruido normal de violencia en parches, la imitación vecinal (0,25), la decisión de migrar (0,40) y la elección uniforme de destino o de objetivo de erradicación (`one-of`);
+- el choque de violencia (probabilidad 0,05 cuando `violencia_level > 0,7`) y la probabilidad de desmovilización de cada armado.
+
+### 4.10 Colectivos
+
+El único colectivo operativo en `v0` es el conjunto local `vecinos` de cada campesino (`campesinos in-radius 3`, incluido el propio agente). La lista global `coaliciones` y el identificador `coalicion_id` pertenecen al diseño de cooperativas, pero `formar-coaliciones` nunca se invoca y sobrescribe `tamano_coalicion_promedio` con 0 al finalizar (E06).
+
+### 4.11 Observación
+
+En cada corrida, BehaviorSpace registra en el tick 0 (tras `setup`) y al cierre de cada uno de los 120 pasos (tras `tick`) doce métricas: `total_coca_ilicita_area`, `total_coca_legal_area`, `total_coca_area` (sobrescrita como suma de stocks en `go`, E19), `porcentaje_coop`, `legitimidad_promedio`, `grievance_promedio`, `num-armados-activos`, `riqueza_promedio`, `transiciones_acumuladas`, `erradicaciones_tick`, `mean [violencia_level] of patches` y `mean [presencia_ilicita] of patches`. En paralelo, `append-csv` escribe un archivo individual de 120 filas antes de `tick` donde `coca_total` conserva el conteo de parcelas. Para unificar salidas entre NetLogo y Python se adoptó el esquema de 17 columnas definido en `docs/CONTRATO_INTERFAZ.md` y validado por `src/coca_abm/contrato.py`.
 
 ## 5. Inicialización
 
-_Pendiente._ Base: `setup`, `setup-gis`, `setup-patches`, `setup-agentes`.
+El procedimiento `setup` ejecuta los pasos siguientes para un `escenario` y una `semilla` dados:
+
+1. **Reinicio y tablas regionales:** llama a `clear-all`, fija `violencia_sd = 0,25` y construye las tablas `dept_violencia_mult` (Nariño 1,8; Cauca 1,6; Putumayo 1,5; Norte de Santander 1,4; Antioquia 1,2; `"Colombia"` 1,0) y `dept_coca_mult` (definida pero nunca consultada).
+2. **Semilla y parámetros globales:** aplica `random-seed semilla` (C03) y asigna precios, subsidios PNIS, tasas y horizontes. En `v0` estas asignaciones pisan los deslizadores `legitimidad` (0,30), `prob_eradication` (0,08), `cumplimiento` (0,85), `vision` (3), `inicio_legalizacion` (24), `objetivo_coca` (253) y `simulation_horizon_ticks` (120) (E14). Las matrices globales `weights-cacao` y `weights-coca` ($1 \times 3$) se inicializan con 0,1 en sus tres entradas.
+3. **Carga cartográfica (`setup-gis`):** intenta leer `gadm41_COL_1.shp`, ajusta la envolvente del mundo conservando la proporción de aspecto (`gis:set-world-envelope`) y transfiere el atributo `NAME_1` a la variable de parche `departamento` mediante `gis:apply-coverage` (`gis_ok = true`, C04). En la rejilla de $50 \times 50$, 636 parches reciben nombre de departamento (31 departamentos; Nariño 20 y Cauca 16) y los 1.864 parches fuera de Colombia reciben `NaN` numérico, no cadena vacía (E16). Si la carga falla, redimensiona el mundo a $41 \times 41$ (`-20..20`) y asigna `departamento = "Colombia"` a todos los parches.
+4. **Inicialización de parches (`setup-patches`):** en cada parche asigna `stock_coca` $\sim U[0; 0{,}5)$, `stock_cacao` $\sim U[0; 0{,}5)$, `capacidad` $= 100 + U\{0,\dots,49\}$, `presencia_ilicita` $\sim U[0; 0{,}5)$, `economia_alternativa` $\sim U[0; 1)$, `legalizado = false` y `violencia_level` $\sim N(0{,}3;\, 0{,}25)$. En `v0`, la línea `set departamento ""` (E01) borra el atributo antes del condicional `if departamento != ""`, impidiendo que se apliquen los multiplicadores de violencia, el recorte de violencia a $[0, 1]$, los bonos departamentales de coca y el ajuste `capacidad = 100 + 100 · stock_coca`.
+5. **Creación de agentes (`setup-agentes`):** crea 994 `campesinos`, 69 `policias` y 500 `armados`. Cada uno busca `one-of patches with [departamento != ""]`; al estar vacío en `v0` por E01, todos se ubican con coordenadas continuas uniformes `(random-xcor, random-ycor)` sobre los 2.500 parches. Cada campesino inicia con `riqueza` $\sim 100 \cdot U[0; 1)$, `aversion_riesgo` $\sim U[0; 1)$, `confianza = legitimidad` (0,30), `estado = "cacao"`, `estado_anterior = "cacao"`, `pago = 0`, `vecinos = campesinos in-radius 3`, `q-cacao = 0`, `q-coca = 0`, `alpha = 0,1`, `gamma = 0,9` y `coalicion_id = 0`.
+6. **Indicadores iniciales y reloj:** inicializa en 0 los acumuladores e indicadores globales (salvo `legitimidad_promedio = 0,30` y `num-armados-activos = 500`, sin invocar `actualizar-indicadores`, por lo que en el tick 0 `porcentaje_coop` y `riqueza_promedio` se reportan como 0), ejecuta `reset-ticks` y abre el CSV individual de la corrida.
+
+> **Diferencias en Python.** `Entorno.crear` (`src/coca_abm/environment.py`) reproduce exactamente `v0` en modo `"legacy"` y aplica los multiplicadores regionales sobre los 636 parches válidos dejando `NaN` fuera de Colombia en modo `"corregido"` (`v1`). En `ModeloCoca` (`src/coca_abm/model.py`), el modo `"v1"` conserva los parámetros recibidos en `Parametros` sin sobrescribirlos (corrige E14), ubica agentes solo en `celdas_validas()` y calcula los indicadores reales del estado inicial en el tick 0.
 
 ## 6. Datos de entrada
 
-_Pendiente._ Shapefile GADM 4.1 nivel 1.
+El modelo no consume series temporales exógenas durante la simulación; toda la entrada externa se carga en `setup`:
+
+- **Cartografía administrativa:** shapefile GADM 4.1 de Colombia nivel 1 (`gadm41_COL_1.shp` y archivos asociados `.shx`, `.dbf`, `.prj`, `.cpg`), campo `NAME_1`. No se redistribuye en el repositorio por licencia; se obtiene con `python scripts/descargar_shapefile.py`.
+- **Rejilla departamental precalculada para Python:** `data/referencia/departamentos_netlogo_50x50.csv` (generada con `scripts/exportar_rejilla_netlogo.py` en NetLogo 6.4.0), que almacena únicamente `(pxcor, pycor, departamento)` para garantizar que NetLogo y Python operen sobre los mismos 636 parches territoriales (C12).
 
 ## 7. Submodelos
 
-_Pendiente._ Agravio, riesgo, decisión de cultivo, dilema, cosecha y movimiento, erradicación, desmovilización, legalización.
+### 7.1 Crecimiento de cultivos y dinámica base de violencia (`go`)
+
+Al inicio de cada tick, en cada parche la violencia decae con perturbación gaussiana acotada:
+
+$$V_p \leftarrow \min\!\big(1,\; \max(0,\; 0{,}95\,V_p + \varepsilon_p)\big), \qquad \varepsilon_p \sim N(0,\, \sigma_v / 5)$$
+
+con $\sigma_v = \text{violencia\_sd} = 0{,}25$. Después de evaluar la activación de política, `stock_coca` ($S_c$) y `stock_cacao` ($S_k$) siguen un crecimiento logístico independiente de los agentes (E03) con tasa $r = 0{,}09$ y techo $K_p = \text{capacidad}$:
+
+$$S \leftarrow \min\!\left(K_p,\; S + r\,S\left(1 - \frac{S}{K_p}\right)\right)$$
+
+En `v0` se aplican a continuación dos multiplicaciones adicionales $V_p \leftarrow \min(1,\, 0{,}95\,V_p)$ en el mismo tick, produciendo una atenuación efectiva de $0{,}95^3 \approx 0{,}857$ antes de la acción armada (E07; corregido a un único decaimiento en `v1`).
+
+### 7.2 Agravio e ingresos (`calcular-grievance`)
+
+Para un campesino ubicado en el parche $p$ con stock de coca $S_c$, stock de cacao $S_k$ y capacidad $K_p$:
+
+1. **Ingresos ilícitos candidatos:**
+   - hoja: $I_{\text{hoja}} = \dfrac{S_c \cdot P_{\text{hoja}}}{K_p}$;
+   - pasta: $I_{\text{pasta}} = \dfrac{S_c \cdot 10{,}3 \cdot P_{\text{pasta}}}{\max(1, K_p)} - c_{\text{proc}} \cdot S_c$ (donde el segundo término no se divide por $K_p$, volviendo muy negativo el retorno cuando $S_c \to K_p$, E18);
+   - clorhidrato: con probabilidad 0,10, $I_{\text{hcl}} = \dfrac{S_c \cdot 1{,}03 \cdot P_{\text{hcl}}}{\max(1, K_p)} - 2\,c_{\text{proc}}$; en caso contrario $0$.
+   Con probabilidad 0,35 el agente toma $I_{\text{ilícito}} = I_{\text{pasta}} + I_{\text{hcl}}$ y con probabilidad 0,65 toma $I_{\text{ilícito}} = I_{\text{hoja}}$.
+2. **Ingreso legal y subsidios:** $I_{\text{legal}} = \dfrac{S_k \cdot P_{\text{cacao}}}{\max(1, K_p)}$ y $\text{subsidios} = (1000 + 800 + 500 + 2000 + 3000) \cdot \text{cumplimiento} \cdot \text{scale\_factor}$, asignados en `v0` a todo campesino sin condicionar a legalización ni cooperación (E10). Si el parche está legalizado y `estado = "coca_legal"`, el ingreso ilícito neto de impuesto pasa al legal: $I_{\text{legal}} \leftarrow I_{\text{legal}} + (1 - \tau)\,I_{\text{ilícito}}$ ($\tau = 0{,}15$) e $I_{\text{ilícito}} \leftarrow 0$.
+3. **Índice de agravio:**
+
+$$\text{grievance} = \frac{I_{\text{ilícito}} - (I_{\text{legal}} + \text{subsidios})}{I_{\text{ilícito}} + 1}\,(1 - \text{confianza})$$
+
+### 7.3 Riesgo percibido (`calcular-riesgo`)
+
+Si `legalizacion = true` y el parche actual está `legalizado`, el riesgo de arresto es 0; en caso contrario:
+
+$$\text{riesgo\_arresto} = p_{\text{errad}}\,(1 - \text{presencia\_ilicita}_p) + 0{,}2\,\text{violencia\_level}_p, \qquad \text{net\_risk} = \text{aversion\_riesgo} \cdot \text{riesgo\_arresto}$$
+
+### 7.4 Decisión de cultivo y actualización lineal (`decidir-cultivo`)
+
+1. Recalcula `calcular-grievance` y `calcular-riesgo` (sobrescribiendo la llamada inmediata anterior en `go`) y construye el vector de características $\mathbf{f} = [\text{grievance},\; \text{net\_risk},\; |\text{vecinos}| / 20]^\top$.
+2. Evalúa $Q_{\text{cacao}} = \mathbf{w}_{\text{cacao}} \cdot \mathbf{f}$ y $Q_{\text{coca}} = \mathbf{w}_{\text{coca}} \cdot \mathbf{f}$. Asigna `"cacao"` si $Q_{\text{cacao}} > Q_{\text{coca}}$ y `"coca_ilicita"` en caso contrario.
+3. Si `legalizacion = true` y el parche está `legalizado`, fuerza `estado = "coca_legal"` (E05).
+4. Si `estado_anterior = "coca_ilicita"` y el nuevo `estado` es `"cacao"` o `"coca_legal"`, incrementa `transiciones_tick` (inoperante en `v0` porque `estado_anterior` nunca cambia desde `"cacao"`, E17; en `v1` se guarda `estado_anterior` al inicio del turno y el acumulado se suma una vez por tick fuera del bucle, corrigiendo E08 y E17).
+5. Con recompensa escalada $r = \text{pago} / \text{scale\_factor}$ (proveniente de la ronda previa), calcula el error $\delta = r - Q_a$, actualiza el vector global correspondiente $\mathbf{w}_a \leftarrow \text{clip}(\mathbf{w}_a + \alpha\,\delta\,\mathbf{f},\, -100,\, 100)$ y deja compartido el nuevo peso para el siguiente campesino del turno (E11).
+
+### 7.5 Dilema cooperativo e imitación (`jugar-dilema`)
+
+1. Actualiza `vecinos` como `campesinos in-radius effective_vision` (radio 3 sobre toro $50 \times 50$, incluyendo al propio agente). Cuenta cooperadores $n_C$ (`cacao` o `coca_legal`) y desertores $n_D$ (`coca_ilicita`).
+2. Como `coalicion_id = 0` en todos los agentes (E06), ejecuta siempre la rama individual:
+   - si el agente coopera (`C`): $\text{pago} = n_C \cdot (I_{\text{legal}} + \text{subsidios}) \cdot \text{scale\_factor}$ (segunda multiplicación por `scale_factor`, E10);
+   - si el agente deserta (`D`): $\text{pago} = \big(n_C \cdot I_{\text{ilícito}} + 0{,}5\,n_D \cdot I_{\text{ilícito}}\big) \cdot \text{scale\_factor}$.
+3. Identifica entre `vecinos` a quienes alcanzan la `riqueza` máxima, elige uno al azar (`mejor`) y con probabilidad 0,25 copia su `aversion_riesgo`.
+
+### 7.6 Cosecha, Q tabular y movimiento (`cosechar-y-mover`)
+
+Suma `pago` a `riqueza`, define $\text{recompensa} = \text{pago} - \text{net\_risk}$ y actualiza `q-cacao` (si `estado = "cacao"`) o `q-coca` (en otro caso) mediante $Q \leftarrow Q + \alpha\big(\text{recompensa} + \gamma \max(Q_{\text{cacao}}, Q_{\text{coca}}) - Q\big)$ (sin lectura posterior, E11). Luego, con probabilidad `umbral_movimiento` (0,40), selecciona al azar un parche con `departamento != ""` y `pcolor != black`, se traslada a su centro y recalcula `vecinos`. En `v0` ese conjunto de destino es vacío por E01; en `v1` contiene los 636 parches de Colombia.
+
+### 7.7 Grupos armados, choque de violencia y desmovilización (`go`, `desmovilizacion-armados`)
+
+1. **Movimiento y difusión (ronda 1):** cada armado gira un ángulo entero uniforme en $\{0,\dots,359\}$, avanza 1 unidad y retrocede si el parche destino tiene `departamento = ""` (siempre retrocede en `v0` por E01). Sobre los parches en radio 2 incrementa `presencia_ilicita` en $+0{,}05$ (tope 1) y `violencia_level` en $+0{,}1 \cdot \text{mult}_{\text{depto}} + N(0, \sigma_v)$ (tope superior 1).
+2. **Refuerzo local (ronda 2):** en su propio parche suma de nuevo $+0{,}05$ a `presencia_ilicita` y $+0{,}1$ a `violencia_level` (tope 1).
+3. **Choque sobre campesinos:** si `violencia_level > 0,7` en el parche del campesino, con probabilidad 0,05 su agravio aumenta $+0{,}05$ y su riqueza pasa a $\max(0,\; \text{riqueza} - \text{riqueza} \cdot 0{,}1 \cdot \text{scale\_factor})$, lo que en `v0` la anula a 0 (E09; en `v1` se resta únicamente el 10 %, `0,10 · riqueza`).
+4. **Desmovilización (`desmovilizacion-armados`):** si `legalizacion = true`, calcula una vez por tick el número de parches ilícitos $C_{\text{ilíc}} = \text{count patches with } [\text{stock\_coca} > 0{,}7 \text{ and not legalizado}]$ (C10) y para cada armado evalúa:
+
+$$p_{\text{desmov}} = 0{,}002 + 0{,}018\left(1 - \frac{C_{\text{ilíc}}}{300}\right) + 0{,}01\,(1 - \bar{L}_{r \le 5})$$
+
+   donde $\bar{L}_{r \le 5}$ es el promedio de `confianza` de los campesinos en radio 5 (o `legitimidad` global si no hay ninguno, C09). En `base` y `parcial`, cuando $C_{\text{ilíc}} > 350$, $p_{\text{desmov}} < 0$ (E20; acotada a $[0, 1]$ en `v1`). Si un uniforme $U[0, 1) < p_{\text{desmov}}$, el armado cambia su raza a `policias` en la misma coordenada (E13).
+
+### 7.8 Erradicación policial y activación de escenarios (`erradicacion-y-subsidios`, `activar-legalizacion`)
+
+- **Erradicación:** cada policía busca `one-of campesinos in-radius 2 with [estado = "coca_ilicita"]` y, si existe, cambia su `estado` a `"cacao"` y suma 1 a `erradicaciones_tick`. En `v0` esto ocurre con probabilidad 1 ignorando `prob_eradication` (E12); en `v1` cada policía actúa condicionado a $U[0, 1) < \text{prob\_eradication}$.
+- **Activación de políticas (`activar-legalizacion`):** cuando `ticks = inicio_legalizacion` (24) y `escenario != "base"`, fija `legalizacion = true`. En `parcial` marca `legalizado = true` en los parches de Nariño y Cauca (0 en `v0` por E01; 36 en `v1`); en los tres `total-*` marca todos los parches del territorio. Luego ajusta `cumplimiento` a 0,60 en `total-mala` y a 1,0 en `total-buena` (y también en `total-realista` dentro de `v0`, dejando inalcanzable la condición `ticks = 100`, E04; en `v1`, `total-realista` conserva 0,85 hasta el tick 99 y sube a 1,0 cuando `ticks = 100` en `go`).
+
+> **Diferencias en Python.** La arquitectura en `src/coca_abm/` separa las fórmulas deterministas de ingresos, agravio, riesgo, dilema y crecimiento (`economy.py`), las reglas de aprendizaje (`learning.py`), las políticas por escenario (`scenarios.py`), las tres clases de agentes Mesa (`agents/`) y el orquestador (`model.py`), manteniendo un interruptor explícito entre `modo="legacy"` (réplica de `v0` verificada contra `data/referencia/referencia_v0_5x30.csv`) y `modo="v1"` (cableado corregido para el contraste con NetLogo `v1`), dejando preparado el punto de acople para `cooperative.py` (`v2`).
