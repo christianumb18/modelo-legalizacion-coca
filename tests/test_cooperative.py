@@ -11,7 +11,9 @@ import pytest
 from coca_abm import ModeloCoca, Parametros
 from coca_abm.cooperative import (
     GestorCoalicionesNetLogo,
+    GestorCoalicionesShapley,
     JuegoCooperativo,
+    ParametrosShapley,
     en_nucleo,
     es_superaditivo,
     nucleo,
@@ -222,3 +224,108 @@ def test_con_legitimidad_06_se_forman_coaliciones_en_v1():
 def test_en_legacy_setup_pisa_la_legitimidad_y_no_hay_coaliciones():
     df, _ = correr(0.60, modo="legacy")  # E14 conservado en legacy
     assert (df["tamano_coalicion_prom"] == 0).all()
+
+
+# --- v2: reparto por Shapley -------------------------------------------------------------
+def modelo_con_coaliciones(parametros=None, escenario="total-buena", ticks=30, legitimidad=0.6,
+                           prob_erradicacion=0.08):
+    p = replace(Parametros(), escenario=escenario, semilla=1001, legitimidad=legitimidad,
+                prob_erradicacion=prob_erradicacion, horizonte_ticks=120)
+    gestor = GestorCoalicionesShapley(parametros or ParametrosShapley(), registrar_nucleo=True)
+    modelo = ModeloCoca(params=p, modo="v1", gestor_coaliciones=gestor)
+    for _ in range(ticks):
+        modelo.step()
+    gestor.formar_coaliciones(modelo)
+    return modelo, gestor
+
+
+def test_v2_respeta_el_tope_de_5_y_cada_campesino_esta_en_una_sola_coalicion():
+    _, gestor = modelo_con_coaliciones()
+    assert gestor.coaliciones
+    assert all(2 <= len(c) <= 5 for c in gestor.coaliciones)
+    miembros = [id(m) for c in gestor.coaliciones for m in c]
+    assert len(miembros) == len(set(miembros))
+    for i, c in enumerate(gestor.coaliciones, start=1):
+        assert all(m.coalicion_id == i for m in c)
+
+
+def test_v2_valor_individual_y_eficiencia():
+    _, gestor = modelo_con_coaliciones()
+    miembros = gestor.coaliciones[0]
+    juego = gestor.juego(miembros)
+    for i, m in enumerate(miembros):
+        d = gestor._datos(m)
+        assert juego.v({i}) == pytest.approx(d.base + d.aporte - d.sancion)
+    assert sum(shapley(juego).values()) == pytest.approx(juego.v(juego.gran_coalicion))
+
+
+def test_v2_sin_aportes_ni_prima_paga_lo_mismo_que_el_dilema_individual():
+    nulos = ParametrosShapley(alfa2=0.0, alfa10=0.0, beta=0.0)
+    _, gestor = modelo_con_coaliciones(nulos)
+    for c in gestor.coaliciones[:10]:
+        for m in c:
+            if m.estado == "coca_ilicita" or m.coalicion_id == 0:
+                continue
+            vecinos = m.actualizar_vecinos()
+            num_c = sum(v.estado in ("cacao", "coca_legal") for v in vecinos)
+            individual = gestor._datos(m).base
+            assert gestor.calcular_pago(m, True, num_c, len(vecinos) - num_c) == pytest.approx(
+                individual)
+
+
+def test_v2_con_todos_cooperando_el_juego_es_superaditivo_y_shapley_esta_en_el_nucleo():
+    _, gestor = modelo_con_coaliciones()  # total-buena: todos coca_legal desde el tick 24
+    revisadas = 0
+    for c in gestor.coaliciones[:15]:
+        datos = [gestor._datos(m) for m in c]
+        if any(d.ilicito or d.base < 0 for d in datos):
+            continue
+        juego = gestor.juego(c)
+        phi = shapley(juego)
+        assert es_superaditivo(juego)
+        assert en_nucleo(juego, phi)
+        assert all(phi[i] >= datos[i].base - 1e-9 for i in range(len(c)))
+        revisadas += 1
+    assert revisadas > 0
+
+
+def test_v2_la_presencia_ilicita_saturada_anula_la_sancion():
+    modelo, gestor = modelo_con_coaliciones(escenario="base")
+    ilicitos = [m for c in gestor.coaliciones for m in c if m.estado == "coca_ilicita"]
+    assert ilicitos
+    assert (modelo.entorno.presencia_ilicita[modelo.entorno.dentro] == 1.0).all()
+    assert all(gestor._datos(m).sancion == 0 for m in ilicitos)
+
+
+def test_v2_la_sancion_hace_salir_a_un_desertor():
+    sin_aportes = ParametrosShapley(alfa2=0.0, alfa10=0.0)
+    modelo, gestor = modelo_con_coaliciones(sin_aportes, escenario="base", prob_erradicacion=1.0)
+    for i, c in enumerate(gestor.coaliciones, start=1):
+        m = next((x for x in c if x.estado == "coca_ilicita" and gestor._datos(x).base > 0), None)
+        if m is None:
+            continue
+        modelo.entorno.presencia_ilicita[m.fila, m.columna] = 0.0  # sin presencia armada
+        d = gestor._datos(m)
+        assert d.sancion == pytest.approx(m.confianza * d.base)  # detección = 1 · 1 · 0,6
+        vecinos = m.actualizar_vecinos()
+        num_c = sum(v.estado in ("cacao", "coca_legal") for v in vecinos)
+        assert gestor.calcular_pago(m, False, num_c, len(vecinos) - num_c) == pytest.approx(d.base)
+        assert all(x.coalicion_id == 0 for x in c) and gestor.disueltas_tick == 1
+        return
+    pytest.fail(f"Ninguna de las {i} coaliciones tiene un desertor con pago positivo")
+
+
+def test_v2_integracion_con_el_modelo():
+    p = replace(Parametros(), escenario="total-realista", semilla=1002, legitimidad=0.6,
+                horizonte_ticks=40)
+    gestor = GestorCoalicionesShapley(registrar_nucleo=True)
+    df = ModeloCoca(params=p, modo="v1", gestor_coaliciones=gestor).ejecutar(validar_salida=False)
+    tamanos = df.loc[df["tick"] > 0, "tamano_coalicion_prom"]
+    assert ((tamanos >= 2) & (tamanos <= 5)).all()
+    assert gestor.evaluadas_tick > 0
+    assert gestor.nucleo_no_vacio_tick >= gestor.shapley_en_nucleo_tick
+
+
+def test_v2_sin_confianza_suficiente_no_hay_coaliciones():
+    _, gestor = modelo_con_coaliciones(legitimidad=0.3, ticks=5)
+    assert gestor.coaliciones == []
