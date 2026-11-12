@@ -1,4 +1,6 @@
-# Guía de ejecución del modelo v0
+# Guía de ejecución de los modelos NetLogo
+
+Las secciones 1 a 3 describen v0. La sección 4 describe v1.
 
 ## 1. Preparar la carpeta
 
@@ -49,7 +51,26 @@ También se puede correr sin abrir NetLogo, desde una terminal en la carpeta de 
 NetLogo_Console --headless --model "Legalizacion_Coca_Colombia_v0.nlogo" --experiment referencia_5x30 --table referencia_v0_5x30.csv --threads 4
 ```
 
-## 4. Si algo falla
+## 4. Modelo v1
+
+`netlogo/Legalizacion_Coca_Colombia_v1.nlogo` es v0 con las correcciones de cableado acordadas en la sección 4 de `docs/CONTRATO_INTERFAZ.md`. Cada cambio está marcado en el código con `[V1-ERR-xx]` y descrito en el registro. v0 no se modifica: sigue siendo la referencia de `referencia_v0_5x30.csv`.
+
+- Se usa la misma carpeta y el mismo shapefile que v0. **Guárdelo solo con NetLogo 6.4.0** (D-04): NetLogo 7 cambia el formato del archivo.
+- Los deslizadores ahora sí tienen efecto (`legitimidad`, `cumplimiento`, `prob_eradication`, `vision`, `inicio_legalizacion`, `simulation_horizon_ticks`, `objetivo_coca`). Sus valores por defecto son los de v0.
+- Los indicadores se calculan solo sobre los 636 parches de Colombia (D-02), y `total_coca_area` es el conteo de parcelas (ilícitas + legales).
+- Cada corrida escribe su CSV con las 17 columnas del contrato, desde el tick 0 hasta el 120.
+
+**Comportamientos esperados en v1:** parcial se separa de base (36 parcelas legales en Nariño y Cauca); total-realista queda entre total-mala y total-buena hasta el tick 99 y se iguala a total-buena después del pago del tick 100; las transiciones acumuladas dejan de valer 0; los agentes se mueven dentro de Colombia. Siguen sin corregirse los errores estructurales que quedan para v2 en Python (E02, E03, E05, E06, E10, E11, E18).
+
+**Lote oficial.** El experimento `referencia_v1_5x50` corre 250 corridas (5 escenarios × semillas 1000 a 1049). `prueba_rapida_v1_5x2` corre 10. Para correr el lote y guardarlo en el formato del contrato:
+
+```
+python scripts/correr_referencia_v1.py --hilos 8
+```
+
+El script usa NetLogo 6.4.0 sin interfaz y deja `data/referencia/referencia_v1_5x50.csv` validado. Si la tabla de BehaviorSpace ya existe, se convierte con `--tabla <archivo>`.
+
+## 5. Si algo falla
 
 | Síntoma | Causa probable | Qué hacer |
 | --- | --- | --- |
