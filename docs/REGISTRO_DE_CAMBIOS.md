@@ -67,7 +67,7 @@ Estos errores de la lógica original **se mantienen a propósito en v0**. Así, 
 | E17 | `estado_anterior` se asigna al crear el campesino y nunca se actualiza. | Las transiciones de ilícito a legal nunca se cuentan: `transiciones_acumuladas` siempre vale 0. Detectado en las corridas de prueba. |
 | E18 | El ingreso por pasta resta `costo_procesamiento × stock_coca`, y el stock crece hasta 100–150. | El ingreso ilícito se vuelve muy negativo y, en los escenarios totales, la riqueza promedio termina negativa (del orden de −2 × 10⁹). Detectado en las corridas de prueba. |
 | E19 | `actualizar-indicadores` calcula `total_coca_area` como conteo de parches con stock > 0,7, pero al final de `go` se sobrescribe con la suma de los stocks. | El CSV por corrida guarda el conteo, mientras que la gráfica "Coca Area Over Time" y la métrica de BehaviorSpace registran la suma (decenas o cientos de miles). **En `referencia_v0_5x30.csv`, `total_coca_area` es suma de stocks, no parcelas.** Detectado en la verificación manual. |
-| E20 | En `desmovilizacion-armados`, la probabilidad usa `coca_ilicita_max = 300` sin acotar a `[0, 1]`. | Cuando hay más de 350 parches ilícitos (como en `base` y `parcial`, donde superan 2.000 desde el tick 24), la probabilidad resulta negativa (≈ −0,096) y nunca ocurre una desmovilización (`ERR-12`). |
+| E20 | En `desmovilizacion-armados`, la probabilidad usa `coca_ilicita_max = 300` sin acotar a `[0, 1]`. | Cuando hay más de 450 parches ilícitos (como en `base` y `parcial`, donde superan 2.000 desde el tick 24), la probabilidad resulta negativa (≈ −0,096) y nunca ocurre una desmovilización (`ERR-12`). |
 
 ## Pruebas realizadas a v0
 

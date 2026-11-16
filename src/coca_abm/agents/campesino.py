@@ -65,9 +65,9 @@ class Campesino(mesa.Agent):
         self.vecinos: list[Campesino] = []
         self._epoca_vecinos: int = -1
 
-    def actualizar_vecinos(self) -> list[Campesino]:
+    def actualizar_vecinos(self, forzar: bool = False) -> list[Campesino]:
         """Devuelve `campesinos in-radius vision` (incluido el propio agente)."""
-        if self._epoca_vecinos != self.model.epoca_campesinos:
+        if forzar or self._epoca_vecinos != self.model.epoca_campesinos:
             if self.en_centro_parche and self.model.campesinos_en_centros:
                 self.vecinos = self.model.campesinos_en_radio_celda(
                     self.fila, self.columna, self.model.vision_efectiva
@@ -124,7 +124,12 @@ class Campesino(mesa.Agent):
             self.estado_anterior = self.estado
 
         self.calcular_grievance_y_riesgo(u_hcl=u_hcl, u_rama=u_rama)
-        vecinos = self.actualizar_vecinos()
+        if self.model.modo == "legacy" or not self.vecinos:
+            vecinos = self.actualizar_vecinos()
+        else:
+            # En NetLogo `decidir-cultivo` lee `count vecinos` del último recálculo
+            # (`setup-agentes` en el tick 1 o `cosechar-y-mover` del tick previo).
+            vecinos = self.vecinos
         features = construir_caracteristicas(self.grievance, self.net_risk, len(vecinos))
         self.state_features = features
 
@@ -153,7 +158,7 @@ class Campesino(mesa.Agent):
 
     def jugar_dilema(self, u_imitacion: float | None = None) -> None:
         """Calcula el pago cooperativo/no cooperativo en vecindad e imita al vecino más rico."""
-        vecinos = self.actualizar_vecinos()
+        vecinos = self.actualizar_vecinos(forzar=(self.model.modo != "legacy"))
         num_c = 0
         max_riqueza = -1e308
         for v in vecinos:
@@ -206,6 +211,9 @@ class Campesino(mesa.Agent):
             if len(celdas) > 0:
                 idx = int(self.rng.integers(len(celdas)))
                 self.model.mover_campesino_a_celda(self, int(celdas[idx, 0]), int(celdas[idx, 1]))
+        if self.model.modo != "legacy":
+            # Línea 516 de NetLogo: `set vecinos campesinos in-radius effective_vision`
+            self.actualizar_vecinos(forzar=True)
 
     def ejecutar_ronda(
         self,

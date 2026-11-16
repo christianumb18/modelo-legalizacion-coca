@@ -41,6 +41,9 @@ from coca_abm.scenarios import activar_legalizacion, actualizar_eventos_escenari
 MODOS_MODELO = ("legacy", "v1")
 
 _DEPARTAMENTOS_CACHE: Departamentos | None = None
+_CAND_R2_CACHE: dict[
+    tuple[int, str, int], list[list[list[tuple[int, int, float, float, float]]]]
+] = {}
 
 
 def _departamentos_por_defecto() -> Departamentos:
@@ -129,6 +132,12 @@ class ModeloCoca(mesa.Model):
             [[] for _ in range(self.rejilla.ancho)] for _ in range(self.rejilla.alto)
         ]
         self.epoca_campesinos: int = 0
+        self._cubetas_vision: list[list[list[list[Campesino]]]] = (
+            self._construir_cubetas_vision()
+        )
+        self._cand_r2: list[list[list[tuple[int, int, float, float, float]]]] = (
+            self._construir_candidatos_parches(alcance=3)
+        )
 
         self.campesinos: list[Campesino] = []
         self.policias: list[Policia] = []
@@ -164,6 +173,47 @@ class ModeloCoca(mesa.Model):
         tabla = np.array([MULT_VIOLENCIA.get(n, 1.0) for n in nombres] + [1.0], dtype=np.float64)
         indices = np.where(codigos >= 0, codigos, len(nombres))
         return tabla[indices]
+
+    def _construir_cubetas_vision(self) -> list[list[list[list[Campesino]]]]:
+        alto, ancho = self.rejilla.alto, self.rejilla.ancho
+        offsets = self._offsets_centros(self.vision_efectiva)
+        celdas = self.celdas_campesinos
+        return [
+            [
+                [celdas[(f + df) % alto][(c + dc) % ancho] for df, dc in offsets]
+                for c in range(ancho)
+            ]
+            for f in range(alto)
+        ]
+
+    def _construir_candidatos_parches(
+        self, alcance: int = 3
+    ) -> list[list[list[tuple[int, int, float, float, float]]]]:
+        clave = (id(self.entorno.departamentos), self.modo, alcance)
+        if clave in _CAND_R2_CACHE:
+            return _CAND_R2_CACHE[clave]
+        alto, ancho = self.rejilla.alto, self.rejilla.ancho
+        dentro = self.entorno.dentro
+        mult_mat = self.matriz_mult_violencia
+        cand: list[list[list[tuple[int, int, float, float, float]]]] = [
+            [[] for _ in range(ancho)] for _ in range(alto)
+        ]
+        for f0 in range(alto):
+            for c0 in range(ancho):
+                vistos: set[tuple[int, int]] = set()
+                items: list[tuple[int, int, float, float, float]] = []
+                for df in range(-alcance, alcance + 1):
+                    f = (f0 + df) % alto
+                    for dc in range(-alcance, alcance + 1):
+                        c = (c0 + dc) % ancho
+                        if (f, c) in vistos or not bool(dentro[f, c]):
+                            continue
+                        vistos.add((f, c))
+                        px, py = self.celda_a_centro(f, c)
+                        items.append((f, c, px, py, float(mult_mat[f, c])))
+                cand[f0][c0] = items
+        _CAND_R2_CACHE[clave] = cand
+        return cand
 
     def envolver_coordenadas(self, xcor: float, ycor: float) -> tuple[float, float]:
         """Envuelve coordenadas continuas `(xcor, ycor)` en el toro `ancho x alto`."""
@@ -240,9 +290,14 @@ class ModeloCoca(mesa.Model):
         self, fila: int, columna: int, radio: float
     ) -> list[Campesino]:
         """Consulta rápida cuando todos los campesinos están en centros de parche (`move-to`)."""
+        resultado: list[Campesino] = []
+        if radio == self.vision_efectiva:
+            for cubeta in self._cubetas_vision[fila][columna]:
+                if cubeta:
+                    resultado.extend(cubeta)
+            return resultado
         alto, ancho = self.rejilla.alto, self.rejilla.ancho
         celdas = self.celdas_campesinos
-        resultado: list[Campesino] = []
         for df, dc in self._offsets_centros(radio):
             cubeta = celdas[(fila + df) % alto][(columna + dc) % ancho]
             if cubeta:
@@ -286,6 +341,26 @@ class ModeloCoca(mesa.Model):
         mitad_y = alto / 2.0
         alcance = math.ceil(radio) + 1
         r2 = radio * radio
+        if alcance == 3:
+            filas_r2: list[int] = []
+            cols_r2: list[int] = []
+            mults_r2: list[float] = []
+            for f, c, px, py, mult in self._cand_r2[f0][c0]:
+                dx = abs(px - xcor)
+                if dx > mitad_x:
+                    dx = ancho - dx
+                dy = abs(py - ycor)
+                if dy > mitad_y:
+                    dy = alto - dy
+                if dx * dx + dy * dy <= r2:
+                    filas_r2.append(f)
+                    cols_r2.append(c)
+                    mults_r2.append(mult)
+            return (
+                np.asarray(filas_r2, dtype=np.intp),
+                np.asarray(cols_r2, dtype=np.intp),
+                np.asarray(mults_r2, dtype=np.float64),
+            )
         filas: list[int] = []
         cols: list[int] = []
         vistos: set[tuple[int, int]] = set()
@@ -371,11 +446,28 @@ class ModeloCoca(mesa.Model):
             dx = np.minimum(dx, self.rejilla.ancho - dx)
             dy = np.abs(ys[:, None] - ys[None, :])
             dy = np.minimum(dy, self.rejilla.alto - dy)
-            adentro = (dx * dx + dy * dy) <= (self.vision_efectiva * self.vision_efectiva)
-            for idx, camp in enumerate(self.campesinos):
-                indices = np.flatnonzero(adentro[idx])
-                camp.vecinos = [self.campesinos[j] for j in indices]
-                camp._epoca_vecinos = self.epoca_campesinos
+            r2 = self.vision_efectiva * self.vision_efectiva
+            adentro = (dx * dx + dy * dy) <= r2
+            if self.modo == "legacy":
+                for idx, camp in enumerate(self.campesinos):
+                    indices = np.flatnonzero(adentro[idx])
+                    camp.vecinos = [self.campesinos[j] for j in indices]
+                    camp._epoca_vecinos = self.epoca_campesinos
+            else:
+                # En NetLogo `create-campesinos` crea todas las tortugas en `(0, 0)` y
+                # luego ejecuta `move-to` y `set vecinos campesinos in-radius vision`
+                # una por una; mientras la tortuga `idx` evalúa `vecinos`, las tortugas
+                # `idx + 1 .. n - 1` siguen en `(0, 0)`.
+                ox = np.minimum(np.abs(xs), self.rejilla.ancho - np.abs(xs))
+                oy = np.minimum(np.abs(ys), self.rejilla.alto - np.abs(ys))
+                cerca_origen = (ox * ox + oy * oy) <= r2
+                for idx, camp in enumerate(self.campesinos):
+                    indices = np.flatnonzero(adentro[idx, : idx + 1])
+                    vecinos_k = [self.campesinos[j] for j in indices]
+                    if bool(cerca_origen[idx]) and idx + 1 < len(self.campesinos):
+                        vecinos_k.extend(self.campesinos[idx + 1 :])
+                    camp.vecinos = vecinos_k
+                    camp._epoca_vecinos = self.epoca_campesinos
 
         for _ in range(p.num_policias):
             x, y, f, c, _ = self._posicion_inicial()
