@@ -238,6 +238,10 @@ Toda la aleatoriedad proviene de un único generador inicializado con `random-se
 
 El único colectivo operativo en `v0` es el conjunto local `vecinos` de cada campesino (`campesinos in-radius 3`, incluido el propio agente). La lista global `coaliciones` y el identificador `coalicion_id` pertenecen al diseño de cooperativas, pero `formar-coaliciones` nunca se invoca y sobrescribe `tamano_coalicion_promedio` con 0 al finalizar (E06).
 
+Si se invocara, formaría coaliciones entre vecinos con `confianza > 0,5` que aún no pertenecen a ninguna. Como la confianza queda fija en `legitimidad` = 0,30 (E02), tampoco se formaría ninguna. Además, la coalición toma a todos los vecinos elegibles, sin tope de tamaño (E22), y la lista se vacía sin reiniciar `coalicion_id` (E21).
+
+> **Diferencias en Python.** `src/coca_abm/cooperative.py` ofrece dos gestores de coaliciones para `ModeloCoca(gestor_coaliciones=...)`, que se forman en cada tick antes del dilema. `GestorCoalicionesNetLogo` replica `formar-coaliciones` con sus errores (C24). `GestorCoalicionesShapley` (v2, C25) agrega un tope de 5 miembros y reparte por valor de Shapley de la v(S) de la tesis. En los dos casos solo hay coaliciones si la legitimidad supera 0,5, lo que en `v1` se puede fijar con el parámetro (E14 corregido).
+
 ### 4.11 Observación
 
 En cada corrida, BehaviorSpace registra en el tick 0 (tras `setup`) y al cierre de cada uno de los 120 pasos (tras `tick`) doce métricas: `total_coca_ilicita_area`, `total_coca_legal_area`, `total_coca_area` (sobrescrita como suma de stocks en `go`, E19), `porcentaje_coop`, `legitimidad_promedio`, `grievance_promedio`, `num-armados-activos`, `riqueza_promedio`, `transiciones_acumuladas`, `erradicaciones_tick`, `mean [violencia_level] of patches` y `mean [presencia_ilicita] of patches`. En paralelo, `append-csv` escribe un archivo individual de 120 filas antes de `tick` donde `coca_total` conserva el conteo de parcelas. Para unificar salidas entre NetLogo y Python se adoptó el esquema de 17 columnas definido en `docs/CONTRATO_INTERFAZ.md` y validado por `src/coca_abm/contrato.py`.
@@ -311,6 +315,10 @@ $$\text{riesgo\_arresto} = p_{\text{errad}}\,(1 - \text{presencia\_ilicita}_p) +
    - si el agente coopera (`C`): $\text{pago} = n_C \cdot (I_{\text{legal}} + \text{subsidios}) \cdot \text{scale\_factor}$ (segunda multiplicación por `scale_factor`, E10);
    - si el agente deserta (`D`): $\text{pago} = \big(n_C \cdot I_{\text{ilícito}} + 0{,}5\,n_D \cdot I_{\text{ilícito}}\big) \cdot \text{scale\_factor}$.
 3. Identifica entre `vecinos` a quienes alcanzan la `riqueza` máxima, elige uno al azar (`mejor`) y con probabilidad 0,25 copia su `aversion_riesgo`.
+
+La rama en coalición (`coalicion_id > 0`), que nunca se ejecuta en `v0`, calcula un beneficio total de la coalición y lo reparte según la contribución. Pero `mi_coalicion with [action_mia = "C"]` y `sum [contribucion] of mi_coalicion` leen las variables locales del campesino que calcula, así que cada miembro cobra el beneficio total entre n² (E23). Si ese pago queda bajo el 90 % del pago individual $n_C \cdot (I_{\text{legal}} + \text{subsidios}) \cdot \text{scale\_factor} + 0{,}5\,n_D \cdot I_{\text{ilícito}} \cdot \text{scale\_factor}$, la coalición se disuelve y el campesino cobra el pago individual.
+
+> **Diferencias en Python.** Con `GestorCoalicionesShapley` (C25), cada miembro cobra su valor de Shapley de $v(S) = \sum_{i \in S}\big[b_i + (\alpha_2 X_{2i} + \alpha_{10} X_{10i})\,|b_i|\big] + B(S) - E(S)$, donde $b_i$ es su pago individual del dilema; $X_{2i}$ es `economia_alternativa` de su parche y $X_{10i}$ su riqueza normalizada; $B(S)$ es la prima por cero desvíos y $E(S)$ la sanción esperada de los miembros ilícitos. Se conserva la regla de salida de NetLogo. Los supuestos y el impacto están en el registro (C25).
 
 ### 7.6 Cosecha, Q tabular y movimiento (`cosechar-y-mover`)
 
