@@ -45,11 +45,18 @@ VISTAS = ("Simular un escenario", "Comparar escenarios", "Mapa", "Acerca del mod
 PROCESOS = min(os.cpu_count() or 1, 8)
 
 
-@st.cache_data(show_spinner=False, max_entries=20)
-def lote(config: Configuracion, escenarios: tuple[str, ...], semillas: tuple[int, ...],
-         _barra=None) -> pd.DataFrame:
-    progreso = (lambda f, texto: _barra.progress(f, text=f"Simulando: {texto}")) if _barra else None
-    return correr_lote(config, escenarios, semillas, progreso, procesos=PROCESOS)
+MAX_LOTES = 20
+
+
+@st.cache_resource
+def _resultados() -> dict[str, pd.DataFrame]:
+    """Resultados ya corridos, compartidos entre sesiones del navegador.
+
+    No se usa st.cache_data sobre la función que corre el modelo porque esa función
+    actualiza la barra de progreso, y Streamlit no puede repetir ese efecto cuando
+    otra sesión (o la misma, tras recargar) toma el resultado de la caché.
+    """
+    return {}
 
 
 @st.cache_data(show_spinner="Simulando y guardando el mapa de cada mes...", max_entries=5)
@@ -58,10 +65,19 @@ def mapas(config: Configuracion):
 
 
 def correr(config, escenarios, semillas) -> pd.DataFrame:
-    barra = st.progress(0.0, text="Preparando la simulación...")
-    df = lote(config, tuple(escenarios), tuple(semillas), _barra=barra)
-    barra.empty()
-    return df
+    guardados = _resultados()
+    # Parametros no es inmutable (no sirve como llave); su repr sí es estable.
+    llave = repr((config, tuple(escenarios), tuple(semillas)))
+    if llave not in guardados:
+        barra = st.progress(0.0, text="Preparando la simulación...")
+        guardados[llave] = correr_lote(
+            config, tuple(escenarios), tuple(semillas),
+            progreso=lambda f, texto: barra.progress(f, text=f"Simulando: {texto}"),
+            procesos=PROCESOS)
+        barra.empty()
+        while len(guardados) > MAX_LOTES:
+            guardados.pop(next(iter(guardados)))
+    return guardados[llave].copy()
 
 
 # --------------------------------------------------------------------------------------
