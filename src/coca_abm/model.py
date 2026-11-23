@@ -12,6 +12,7 @@ Soporta dos modos explícitos:
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Iterable
 from dataclasses import replace
@@ -42,7 +43,8 @@ MODOS_MODELO = ("legacy", "v1")
 
 _DEPARTAMENTOS_CACHE: Departamentos | None = None
 _CAND_R2_CACHE: dict[
-    tuple[int, str, int], list[list[list[tuple[int, int, float, float, float]]]]
+    tuple[tuple[int, int], int, int, str, int, bytes],
+    list[list[list[tuple[int, int, float, float, float]]]],
 ] = {}
 
 
@@ -189,12 +191,22 @@ class ModeloCoca(mesa.Model):
     def _construir_candidatos_parches(
         self, alcance: int = 3
     ) -> list[list[list[tuple[int, int, float, float, float]]]]:
-        clave = (id(self.entorno.departamentos), self.modo, alcance)
+        dentro = self.entorno.dentro
+        mult_mat = self.matriz_mult_violencia
+        huella = hashlib.blake2b(
+            dentro.tobytes() + mult_mat.tobytes(), digest_size=16
+        ).digest()
+        clave = (
+            self.rejilla.forma,
+            self._min_pxcor,
+            self._max_pycor,
+            self.modo,
+            alcance,
+            huella,
+        )
         if clave in _CAND_R2_CACHE:
             return _CAND_R2_CACHE[clave]
         alto, ancho = self.rejilla.alto, self.rejilla.ancho
-        dentro = self.entorno.dentro
-        mult_mat = self.matriz_mult_violencia
         cand: list[list[list[tuple[int, int, float, float, float]]]] = [
             [[] for _ in range(ancho)] for _ in range(alto)
         ]
@@ -449,15 +461,22 @@ class ModeloCoca(mesa.Model):
             r2 = self.vision_efectiva * self.vision_efectiva
             adentro = (dx * dx + dy * dy) <= r2
             if self.modo == "legacy":
+                # El efecto de tortugas aún en `(0, 0)` durante `create-campesinos` también
+                # existe en NetLogo v0, pero en `legacy` se conserva esta inicialización
+                # porque ya quedó validada contra `referencia_v0_5x30.csv` (220/220 KS y
+                # 5/5 indicadores principales) y sobre 2.500 parches sin movimiento (E01)
+                # la fracción dentro de radio 3 de `(0, 0)` se diluye a ~1 %.
                 for idx, camp in enumerate(self.campesinos):
                     indices = np.flatnonzero(adentro[idx])
                     camp.vecinos = [self.campesinos[j] for j in indices]
                     camp._epoca_vecinos = self.epoca_campesinos
             else:
                 # En NetLogo `create-campesinos` crea todas las tortugas en `(0, 0)` y
-                # luego ejecuta `move-to` y `set vecinos campesinos in-radius vision`
-                # una por una; mientras la tortuga `idx` evalúa `vecinos`, las tortugas
-                # `idx + 1 .. n - 1` siguen en `(0, 0)`.
+                # luego ejecuta el bloque (`move-to` y `set vecinos campesinos in-radius
+                # vision`) una por una en orden aleatorio. Como las posiciones y atributos
+                # iniciales son i.i.d. e intercambiables entre campesinos, recorrer
+                # `idx = 0 .. n - 1` es equivalente en distribución: al evaluar `vecinos`
+                # para la tortuga `idx`, las `n - 1 - idx` tortugas restantes siguen en `(0, 0)`.
                 ox = np.minimum(np.abs(xs), self.rejilla.ancho - np.abs(xs))
                 oy = np.minimum(np.abs(ys), self.rejilla.alto - np.abs(ys))
                 cerca_origen = (ox * ox + oy * oy) <= r2
