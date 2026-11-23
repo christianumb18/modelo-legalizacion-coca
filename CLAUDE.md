@@ -37,8 +37,8 @@ Restricción: **10 semanas (14 oct – 22 dic 2026), máximo 15 h/semana por per
 | Sprint | Semanas | Contenido | Estado |
 | --- | --- | --- | --- |
 | 1 | S1–S2 (14–27 oct) | Revisión del modelo y ODD (ambos); reconstrucción NetLogo (I1); corridas de referencia y análisis exploratorio (I2); repositorio (I1); pre-informe | **Hecho** (ODD completo, auditoría de 150 corridas, contrato de interfaz y errata integrados). |
-| 2 | S3–S4 (28 oct–10 nov) | Entorno espacial con rasterización de departamentos (I1, S3–S4); agentes, reglas y escenarios (I2); validación vs. NetLogo (I2, S4–S5) | En curso (`environment.py` integrado). |
-| 3 | S5–S6 (11–24 nov) | Corrección de errores (I2); módulo de coaliciones, v(S) y Shapley (I1); pruebas unitarias (ambos) | |
+| 2 | S3–S4 (28 oct–10 nov) | Entorno espacial con rasterización de departamentos (I1, S3–S4); agentes, reglas y escenarios (I2); validación vs. NetLogo (I2, S4–S5) | **Hecho**: `environment.py` (PR #2), modelo Python legacy y v1 validado contra v0 (PR #5), NetLogo v1 y su lote de 250 corridas (PR #6). Paridad formal v1 en el PR #8. |
+| 3 | S5–S6 (11–24 nov) | Corrección de errores (I2); módulo de coaliciones, v(S) y Shapley (I1); pruebas unitarias (ambos) | En curso. Coaliciones, v(S) y Shapley **hechos** (`cooperative.py`, PR #7). Corrección de errores estructurales (v2) pendiente (I2). |
 | 4 | S7–S8 (25 nov–8 dic) | Diseño experimental y corridas en lote, sensibilidad Morris (I2); aplicación web (I1) | |
 | 5 | S9–S10 (9–22 dic) | Despliegue de la app (I1); informe técnico final, manual de usuario y video (ambos) | |
 
@@ -47,30 +47,45 @@ Fuera de alcance: aprendizaje por refuerzo del agente Estado, calibración con l
 ## Estado del repositorio
 
 ```
-netlogo/Legalizacion_Coca_Colombia_v0.nlogo   Modelo v0 reconstruido (formato NetLogo 6.4)
-data/referencia/referencia_v0_5x30.csv        150 corridas: 5 escenarios x semillas 1–30, 121 filas por corrida (ticks 0–120)
+netlogo/Legalizacion_Coca_Colombia_v0.nlogo   Modelo v0 reconstruido (formato NetLogo 6.4), congelado como referencia
+netlogo/Legalizacion_Coca_Colombia_v1.nlogo   v0 con las correcciones de cableado ([V1-ERR-xx], C14–C23)
+data/referencia/referencia_v0_5x30.csv        150 corridas v0: 5 escenarios x semillas 1–30, 121 filas por corrida (ticks 0–120)
 data/referencia/resumen_referencia_v0.csv     Media ± IC 95 % al tick 120 por escenario
+data/referencia/referencia_v1_5x50.csv        250 corridas NetLogo v1 (semillas 1000–1049), ya en el formato de 17 columnas
 data/referencia/departamentos_netlogo_50x50.csv Rejilla exportada de NetLogo 6.4.0 (636 parches en Colombia)
 data/gis/                                     Shapefile GADM 4.1 nivel 1 (no versionado: scripts/descargar_shapefile.py)
-docs/REGISTRO_DE_CAMBIOS.md                   C01–C12 (cambios en v0 y entorno Python), E01–E19 (errores pendientes), pruebas
+docs/REGISTRO_DE_CAMBIOS.md                   C01–C11 (v0), C12–C13 y C24–C25 (Python), C14–C23 (NetLogo v1), E01–E23, pruebas
 docs/CONTRATO_INTERFAZ.md                     Esquema de 17 columnas, semillas 1000..1049, paridad y decisiones D-01..D-05
 docs/ERRATA_tesis.md                          Discrepancias tesis vs código (ERR-01..ERR-14)
 docs/auditoria_150_corridas.{md,csv}          Auditoría estadística de las 150 corridas de v0
-docs/GUIA_EJECUCION_NETLOGO.md                Cómo correr NetLogo y BehaviorSpace
+docs/validacion_v0_python.{md,csv}            Validación de Python legacy contra NetLogo v0
+docs/GUIA_EJECUCION_NETLOGO.md                Cómo correr NetLogo (v0 y v1) y BehaviorSpace
 docs/ODD.md                                   Protocolo ODD completo (secciones 1–3: I1, 4–7: I2)
 src/coca_abm/config.py                        Dataclass Parametros con los valores por defecto de v0 y la tupla ESCENARIOS
 src/coca_abm/contrato.py                      Validador y adaptador del esquema oficial de 17 columnas
 src/coca_abm/environment.py                   Entorno espacial NumPy (modos legacy, legacy_sin_e01 y corregido)
-tests/                                        79 pruebas automatizadas (config, referencia, contrato, errata y entorno)
+src/coca_abm/economy.py, learning.py,         Reglas económicas, aprendizaje, escenarios, agentes (campesino,
+  scenarios.py, agents/, model.py               policía, armado) y orquestador ModeloCoca (modos legacy y v1)
+src/coca_abm/cooperative.py                   Teoría de juegos (Shapley, núcleo) y gestores de coaliciones (réplica NetLogo y Shapley v2)
+scripts/                                      Descarga del shapefile, exportación de la rejilla, lote NetLogo v1, auditoría y validación
+tests/                                        172 pruebas automatizadas
 pyproject.toml                                Python >= 3.12; mesa>=3.5,<4, networkx, numpy, pandas, scipy, geopandas, rasterio, SALib, statsmodels, matplotlib; extras [app] y [dev]
 ```
+
+### Versiones del modelo
+
+| Versión | Qué es | Dónde |
+| --- | --- | --- |
+| v0 | El código de la tesis reconstruido, con todos sus errores. Referencia congelada | `netlogo/...v0.nlogo`; Python `modo="legacy"` |
+| v1 | v0 con las correcciones de cableado acordadas en el contrato (no cambian las ecuaciones económicas) | `netlogo/...v1.nlogo`; Python `modo="v1"` |
+| v2 | Mejoras estructurales (legitimidad dinámica, stocks, Q-learning individual, escalas monetarias, coaliciones con Shapley) | Solo en Python |
 
 ## Modelo v0: lo que hay que saber
 
 - v0 conserva la lógica original. Los cambios mínimos (C01–C11) solo sirven para que compile, corra los 5 escenarios y sea reproducible: selector de escenario funcional, semilla configurable, respaldo rectangular si falla el GIS, sin `user-message` ni `wait`, sin extensión `sound` (no carga sin MIDI), sin `clear-all-plots` antes de exportar.
 - Mundo de 50 × 50 parches (-25..24). Con el shapefile real solo 636 parches caen dentro de Colombia; Nariño ocupa 20 y Cauca 16.
-- Corre sin interfaz con `netlogo-headless.sh --model ... --experiment referencia_5x30 --table salida.csv --threads N`, a unos 28 s por corrida.
-- El usuario abre el modelo en NetLogo 7: no se debe guardar el `.nlogo` desde la 7, porque cambia el formato.
+- Corre sin interfaz con `netlogo-headless.sh --model ... --experiment referencia_5x30 --table salida.csv --threads N`, a unos 28 s por corrida. En Windows el `.bat` falla con espacios en la ruta; `scripts/correr_referencia_v1.py` llama a Java directamente.
+- Las corridas oficiales usan **NetLogo 6.4.0** (D-04). El usuario abre el modelo en NetLogo 7: no se debe guardar el `.nlogo` desde la 7, porque cambia el formato.
 
 Errores del código original que v0 conserva a propósito (detalle en el registro). La versión en Python debe corregirlos, cada uno con su fila y una comparación antes y después:
 
@@ -95,14 +110,21 @@ Errores del código original que v0 conserva a propósito (detalle en el registr
 | E17 | `estado_anterior` nunca se actualiza | Transiciones siempre en 0 |
 | E18 | El costo de procesamiento hace negativo el ingreso | Riqueza negativa en los escenarios totales |
 | E19 | `total_coca_area` se sobrescribe con la suma de stocks | **En el CSV de referencia, `total_coca_area` es suma de stocks, no parcelas** |
+| E20 | La probabilidad de desmovilización no se acota a [0, 1] | Negativa con más de 450 parches ilícitos: base y parcial nunca desmovilizan |
+| E21 | `formar-coaliciones` no reinicia `coalicion_id` | Identificadores colgantes si se llamara más de una vez |
+| E22 | `formar-coaliciones` no limita el tamaño | Coaliciones de ≈ 15 miembros |
+| E23 | El pago en coalición usa variables locales del que calcula | Cada miembro cobra el beneficio total entre n²; ≈ 98 % de las coaliciones se disuelve en el mismo tick |
 
-Resultados de referencia al tick 120 (30 semillas): base y parcial ≈ 2.500 parcelas ilícitas, 44 % de cooperación, 500 armados. Los tres escenarios totales dan los mismos indicadores (0 ilícitas, 100 % de cooperación, 36 ± 1,7 armados) y solo difieren en el agravio. Legitimidad de 0,30 en todos.
+Resultados de referencia de v0 al tick 120 (30 semillas): base y parcial ≈ 2.500 parcelas ilícitas, 44 % de cooperación, 500 armados. Los tres escenarios totales dan los mismos indicadores (0 ilícitas, 100 % de cooperación, 36 ± 1,7 armados) y solo difieren en el agravio. Legitimidad de 0,30 en todos.
+
+Resultados de NetLogo v1 al tick 120 (50 semillas): base 636 parcelas ilícitas y 17,7 % de cooperación; parcial 600 ilícitas + 36 legales y 22,7 %; totales 636 legales, 100 % y 37,5 armados; total-realista se separa de total-buena hasta el tick 99. La legitimidad sigue en 0,30 (E02).
 
 ## Decisiones técnicas
 
-- **Arquitectura:** el entorno va en matrices NumPy (una por variable de parche) y los agentes son objetos Mesa. Módulos previstos en `src/coca_abm/`: `environment.py`, `agents/`, `economy.py`, `cooperative.py`, `learning.py`, `scenarios.py`, `model.py`.
-- **Entorno espacial:** rasterizar `gadm41_COL_1` (GeoPandas + rasterio) a la rejilla de 50 × 50 con la misma envolvente que usa NetLogo (`gis:set-world-envelope` sobre la extensión del shapefile, aprox. -81,84..-66,84 de longitud y -4,23..15,91 de latitud). Fuera de Colombia, valor nulo explícito, lo que corrige E16. Se necesita un modo legacy que reproduzca v0 para validar.
-- **Juego cooperativo:** implementación propia. Shapley exacto por permutaciones (≤ 5 miembros = 120 órdenes); verificar si el núcleo es no vacío con `scipy.optimize.linprog`. v(S) según la tesis: Σ[PL·qᵢ − cᵢ + α₁₀X₁₀ᵢ + α₂X₂ᵢ] + B(S) + E(S); los valores sin dato van como parámetros configurables documentados como supuestos. Caso de prueba conocido: v(A)=4, v(B)=3, v(C)=2, v(AB)=10, v(AC)=8, v(BC)=7, v(ABC)=15 → Shapley A=6,1667, B=5,1667, C=3,6667.
+- **Arquitectura:** el entorno va en matrices NumPy (una por variable de parche) y los agentes son objetos Mesa. Módulos en `src/coca_abm/`: `environment.py`, `agents/`, `economy.py`, `cooperative.py`, `learning.py`, `scenarios.py`, `model.py`.
+- **Fidelidad:** el desarrollo debe ser lo más fiel posible al NetLogo; la tesis sirve como insumo de detalle. Las mejoras van en v2 y cada una con su fila en el registro.
+- **Entorno espacial:** los departamentos salen de `data/referencia/departamentos_netlogo_50x50.csv`, exportado de NetLogo (`scripts/exportar_rejilla_netlogo.py`), para que NetLogo y Python compartan exactamente el mismo territorio. `gis:set-world-envelope` conserva la proporción de aspecto: sobre la extensión del shapefile (-81,84..-66,84 de longitud, -4,23..15,91 de latitud) la envolvente efectiva va de -84,41 a -64,27 de longitud. La rasterización propia (`rasterizar_departamentos`) no reproduce `gis:apply-coverage` celda por celda. Fuera de Colombia, valor nulo explícito (corrige E16).
+- **Juego cooperativo (`cooperative.py`):** Shapley exacto por permutaciones (≤ 5 miembros = 120 órdenes) y núcleo con `scipy.optimize.linprog`. `GestorCoalicionesNetLogo` replica `formar-coaliciones` (C24); `GestorCoalicionesShapley` (v2, C25) usa la v(S) de la tesis Σ[PL·qᵢ − cᵢ + α₁₀X₁₀ᵢ + α₂X₂ᵢ] + B(S) − E(S) leída sobre las variables del modelo, con α₂ = α₁₀ = β = 0,1 como supuestos. Las coaliciones solo se forman si la legitimidad supera 0,5 (en v1 el deslizador tiene efecto). Caso de prueba conocido: v(A)=4, v(B)=3, v(C)=2, v(AB)=10, v(AC)=8, v(BC)=7, v(ABC)=15 → Shapley A=6,1667, B=5,1667, C=3,6667.
 - **App web:** Streamlit + Plotly, desplegada en Streamlit Community Cloud (gratis). Un gráfico por indicador (la riqueza aplasta la escala de los demás).
 - **Reproducibilidad:** `numpy.random.Generator` con semilla por corrida.
 
@@ -114,6 +136,7 @@ Resultados de referencia al tick 120 (30 semillas): base y parcial ≈ 2.500 par
 - No subir el shapefile (la licencia de GADM no permite redistribuirlo) ni salidas grandes, salvo los conjuntos de referencia acordados.
 - No hacer force push ni reescribir el historial. Si algo no coincide con lo esperado, detenerse y explicar.
 - Mensajes de commit en español, en imperativo o descriptivos.
+- No incluir firmas de herramientas en commits, PR ni comentarios (ni `Co-Authored-By` ni "Generated with Claude Code").
 
 ## Fuera del repositorio
 
