@@ -325,7 +325,7 @@ Suma `pago` a `riqueza`, define $\text{recompensa} = \text{pago} - \text{net\_ri
 
 $$p_{\text{desmov}} = 0{,}002 + 0{,}018\left(1 - \frac{C_{\text{ilíc}}}{300}\right) + 0{,}01\,(1 - \bar{L}_{r \le 5})$$
 
-   donde $\bar{L}_{r \le 5}$ es el promedio de `confianza` de los campesinos en radio 5 (o `legitimidad` global si no hay ninguno, C09). En `base` y `parcial`, cuando $C_{\text{ilíc}} > 350$, $p_{\text{desmov}} < 0$ (E20; acotada a $[0, 1]$ en `v1`). Si un uniforme $U[0, 1) < p_{\text{desmov}}$, el armado cambia su raza a `policias` en la misma coordenada (E13).
+   donde $\bar{L}_{r \le 5}$ es el promedio de `confianza` de los campesinos en radio 5 (o `legitimidad` global si no hay ninguno, C09). En `base` y `parcial`, cuando $C_{\text{ilíc}} > 450$, $p_{\text{desmov}} < 0$ (E20; acotada a $[0, 1]$ en `v1`). Si un uniforme $U[0, 1) < p_{\text{desmov}}$, el armado cambia su raza a `policias` en la misma coordenada (E13).
 
 ### 7.8 Erradicación policial y activación de escenarios (`erradicacion-y-subsidios`, `activar-legalizacion`)
 
