@@ -1,0 +1,193 @@
+"""Lógica de la aplicación web: corridas, intervalos de confianza y mapas por tick.
+
+No depende de Streamlit, para poder probarla con pytest. La interfaz está en `app/app.py`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from dataclasses import dataclass, field, replace
+
+import numpy as np
+import pandas as pd
+from scipy import stats
+
+from coca_abm.config import ESCENARIOS, Parametros
+from coca_abm.cooperative import (
+    GestorCoalicionesNetLogo,
+    GestorCoalicionesShapley,
+    ParametrosShapley,
+)
+from coca_abm.model import ModeloCoca
+
+# Indicador del contrato -> (título, unidad)
+INDICADORES: dict[str, tuple[str, str]] = {
+    "coca_ilicita": ("Coca ilícita", "parcelas"),
+    "coca_legal": ("Coca legal", "parcelas"),
+    "porc_coop": ("Cooperación", "% de campesinos"),
+    "armados_activos": ("Grupos armados activos", "agentes"),
+    "riqueza_prom": ("Riqueza promedio", "unidades del modelo"),
+    "grievance_prom": ("Agravio promedio", "índice"),
+    "legitimidad_prom": ("Legitimidad promedio", "índice 0–1"),
+    "transiciones_acum": ("Transiciones a lo legal (acumuladas)", "campesinos"),
+    "violencia_prom": ("Violencia promedio", "índice 0–1"),
+    "presencia_ilicita_prom": ("Presencia ilícita promedio", "índice 0–1"),
+    "tamano_coalicion_prom": ("Tamaño medio de coalición", "campesinos"),
+}
+
+COALICIONES = ("ninguna", "netlogo", "shapley")
+NOMBRES_COALICIONES = {
+    "ninguna": "Sin coaliciones",
+    "netlogo": "Réplica de NetLogo",
+    "shapley": "Shapley (v2)",
+}
+
+# Estado de la coca en cada parche, para el mapa
+FUERA, SIN_COCA, COCA_ILICITA, COCA_LEGAL = range(4)
+NOMBRES_ESTADO = {
+    FUERA: "Fuera de Colombia",
+    SIN_COCA: "Sin coca (stock ≤ 0,7)",
+    COCA_ILICITA: "Coca ilícita",
+    COCA_LEGAL: "Coca legal",
+}
+UMBRAL_COCA = 0.7  # `stock_coca > 0.7`, igual que los indicadores de área
+
+
+@dataclass(frozen=True)
+class Configuracion:
+    """Todo lo que el usuario elige en la aplicación."""
+
+    params: Parametros
+    modo: str = "v1"
+    coaliciones: str = "ninguna"
+    shapley: ParametrosShapley = field(default_factory=ParametrosShapley)
+
+    def __post_init__(self) -> None:
+        if self.coaliciones not in COALICIONES:
+            raise ValueError(f"Coaliciones desconocidas: {self.coaliciones!r}.")
+
+    def modelo(self, escenario: str | None = None, semilla: int | None = None) -> ModeloCoca:
+        params = self.params
+        if escenario is not None:
+            params = replace(params, escenario=escenario)
+        if semilla is not None:
+            params = replace(params, semilla=semilla)
+        gestor = {
+            "ninguna": None,
+            "netlogo": GestorCoalicionesNetLogo(),
+            "shapley": GestorCoalicionesShapley(self.shapley),
+        }[self.coaliciones]
+        return ModeloCoca(params=params, modo=self.modo, gestor_coaliciones=gestor)
+
+
+def _correr_una(config: Configuracion, escenario: str, semilla: int) -> pd.DataFrame:
+    return config.modelo(escenario, semilla).ejecutar(validar_salida=False)
+
+
+def correr_lote(
+    config: Configuracion,
+    escenarios: Sequence[str] = ESCENARIOS,
+    semillas: Sequence[int] = (1000,),
+    progreso: Callable[[float, str], None] | None = None,
+    procesos: int = 1,
+) -> pd.DataFrame:
+    """Corre cada escenario con cada semilla y devuelve las filas del contrato juntas.
+
+    Con `procesos` > 1 reparte las corridas entre varios procesos; el resultado es el mismo
+    porque cada corrida tiene su propia semilla.
+    """
+    tareas = [(e, s) for e in escenarios for s in semillas]
+    resultados: dict[tuple[str, int], pd.DataFrame] = {}
+    if progreso:
+        progreso(0.0, "Iniciando")
+    if procesos > 1 and len(tareas) > 1:
+        with ProcessPoolExecutor(max_workers=min(procesos, len(tareas))) as ejecutor:
+            futuros = {ejecutor.submit(_correr_una, config, e, s): (e, s) for e, s in tareas}
+            for k, futuro in enumerate(as_completed(futuros), start=1):
+                e, s = futuros[futuro]
+                resultados[(e, s)] = futuro.result()
+                if progreso:
+                    progreso(k / len(tareas), f"{e}, semilla {s}")
+    else:
+        for k, (e, s) in enumerate(tareas, start=1):
+            resultados[(e, s)] = _correr_una(config, e, s)
+            if progreso:
+                progreso(k / len(tareas), f"{e}, semilla {s}")
+    return pd.concat([resultados[t] for t in tareas], ignore_index=True)
+
+
+_SUPERINDICES = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+
+
+def formatear(valor: float, decimales: int = 1) -> str:
+    """Número en formato español: 12.345,6; cifras de un millón o más como −9,87 × 10⁹."""
+    if not np.isfinite(valor):
+        return "—"
+    if abs(valor) >= 1e6:
+        exponente = int(np.floor(np.log10(abs(valor))))
+        mantisa = f"{valor / 10 ** exponente:.2f}".replace(".", ",")
+        return f"{mantisa} × 10{str(exponente).translate(_SUPERINDICES)}".replace("-", "−")
+    texto = f"{valor:,.{decimales}f}"
+    return texto.replace(",", "_").replace(".", ",").replace("_", ".").replace("-", "−")
+
+
+def resumen(df: pd.DataFrame, indicador: str, confianza: float = 0.95) -> pd.DataFrame:
+    """Media e intervalo de confianza (t de Student) por escenario y tick."""
+    g = df.groupby(["escenario", "tick"])[indicador]
+    tabla = g.agg(media="mean", desviacion="std", n="count").reset_index()
+    t = stats.t.ppf((1 + confianza) / 2, np.maximum(tabla["n"] - 1, 1))
+    margen = np.where(tabla["n"] > 1, t * tabla["desviacion"] / np.sqrt(tabla["n"]), 0.0)
+    tabla["inferior"] = tabla["media"] - margen
+    tabla["superior"] = tabla["media"] + margen
+    return tabla.drop(columns="desviacion")
+
+
+@dataclass
+class CorridaConMapas:
+    datos: pd.DataFrame
+    estado: np.ndarray  # (ticks, alto, ancho) con FUERA, SIN_COCA, COCA_ILICITA o COCA_LEGAL
+    violencia: np.ndarray  # (ticks, alto, ancho), NaN fuera del territorio
+    presencia_ilicita: np.ndarray
+    campesinos_ilicitos: np.ndarray  # (ticks, alto, ancho) conteo de campesinos con coca ilícita
+
+
+def _estado_parches(modelo: ModeloCoca) -> np.ndarray:
+    ent = modelo.entorno
+    estado = np.full(ent.rejilla.forma, FUERA, dtype=np.int8)
+    dentro = ent.dentro
+    con_coca = dentro & (np.nan_to_num(ent.stock_coca) > UMBRAL_COCA)
+    estado[dentro] = SIN_COCA
+    estado[con_coca & ~ent.legalizado] = COCA_ILICITA
+    estado[con_coca & ent.legalizado] = COCA_LEGAL
+    return estado
+
+
+def _ilicitos_por_parche(modelo: ModeloCoca) -> np.ndarray:
+    conteo = np.zeros(modelo.entorno.rejilla.forma, dtype=np.int16)
+    for c in modelo.campesinos:
+        if c.estado == "coca_ilicita":
+            conteo[c.fila, c.columna] += 1
+    return conteo
+
+
+def correr_con_mapas(config: Configuracion) -> CorridaConMapas:
+    """Una corrida guardando el estado espacial en cada tick, para el mapa animado."""
+    modelo = config.modelo()
+    filas, estado, violencia, presencia, ilicitos = [], [], [], [], []
+
+    def registrar() -> None:
+        filas.append(modelo.fila_contrato())
+        estado.append(_estado_parches(modelo))
+        dentro = modelo.entorno.dentro
+        violencia.append(np.where(dentro, modelo.entorno.violencia, np.nan).astype(np.float32))
+        presencia.append(
+            np.where(dentro, modelo.entorno.presencia_ilicita, np.nan).astype(np.float32))
+        ilicitos.append(_ilicitos_por_parche(modelo))
+
+    registrar()
+    while modelo.ticks < modelo.params_efectivos.horizonte_ticks:
+        modelo.step()
+        registrar()
+    return CorridaConMapas(pd.DataFrame(filas), np.stack(estado), np.stack(violencia),
+                           np.stack(presencia), np.stack(ilicitos))
