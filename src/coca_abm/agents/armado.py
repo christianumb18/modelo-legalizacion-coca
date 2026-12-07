@@ -88,9 +88,13 @@ class Armado(mesa.Agent):
         ent.violencia[f, c] = min(v_val, 1.0)
 
     def intentar_desmovilizar(
-        self, coca_ilicita_actual: int, u_desmov: float | None = None
+        self, coca_ilicita_actual: float, u_desmov: float | None = None
     ) -> bool:
-        """Evalúa si el armado se desmoviliza (y pasa a `Policia`, E13) en el tick actual."""
+        """Evalúa si el armado se desmoviliza en el tick actual (`ERR-12`)."""
+        if self.model.modo == "v2" and not bool(
+            self.model.entorno.legalizado[self.fila, self.columna]
+        ):
+            return False
         if self._epoca_r5 != self.model.epoca_campesinos:
             self._campesinos_r5 = self.model.campesinos_en_radio(self.xcor, self.ycor, 5.0)
             self._epoca_r5 = self.model.epoca_campesinos
@@ -98,13 +102,21 @@ class Armado(mesa.Agent):
         cercanos = self._campesinos_r5
         if cercanos:
             legitimidad_local = sum(c.confianza for c in cercanos) / len(cercanos)
+        elif self.model.modo == "v2":
+            legitimidad_local = self.model.legitimidad_prom
         else:
             legitimidad_local = self.model.params_efectivos.legitimidad
 
+        techo = (
+            float(self.model.num_parches_territorio)
+            if self.model.modo == "v2"
+            else 300.0
+        )
         prob = probabilidad_desmovilizacion(
             coca_ilicita_actual=coca_ilicita_actual,
             legitimidad_local=legitimidad_local,
             modo=self.model.modo,
+            coca_ilicita_max=techo,
         )
         sorteo = float(self.rng.random()) if u_desmov is None else u_desmov
         return sorteo < prob
