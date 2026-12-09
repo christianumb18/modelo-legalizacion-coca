@@ -1,0 +1,71 @@
+tick,indicador,parametro,etiqueta,rango_importancia,mu,mu_star,mu_star_conf,sigma,sigma_sobre_mu_star
+99,coca_ilicita,cumplimiento,Cumplimiento PNIS,3,-40276.921010,40722.999055,24587.761355,38537.403458,0.946330
+99,coca_ilicita,prob_erradicacion,Prob. erradicación,1,-65835.872767,65835.872767,15885.782108,24161.972138,0.367003
+99,coca_ilicita,legitimidad,Legitimidad inicial,2,-33791.437066,50278.642957,34536.329958,65573.620444,1.304204
+99,coca_ilicita,sensibilidad_confianza,Sensibilidad de confianza,5,-2097.256189,13680.867857,9811.230533,21280.021923,1.555458
+99,coca_ilicita,tasa_abandono_coca,Tasa de abandono de coca,4,2440.120678,21852.473305,9902.401354,27967.525183,1.279833
+99,coca_ilicita,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,6103.781836,6103.781836,11157.559601,16370.744174,2.682066
+99,coca_ilicita,beta,Prima cooperativa B(S) (β),6,-8657.220742,8657.220742,16376.727455,24486.317970,2.828427
+99,porc_coop,cumplimiento,Cumplimiento PNIS,3,13.128773,13.468310,8.390004,13.367335,0.992503
+99,porc_coop,prob_erradicacion,Prob. erradicación,1,23.484658,23.484658,5.157058,7.788800,0.331655
+99,porc_coop,legitimidad,Legitimidad inicial,2,11.600855,17.146630,11.928782,22.454206,1.309541
+99,porc_coop,sensibilidad_confianza,Sensibilidad de confianza,5,1.112928,3.565141,3.171166,6.220912,1.744927
+99,porc_coop,tasa_abandono_coca,Tasa de abandono de coca,4,-1.924044,7.092555,3.660650,9.336558,1.316388
+99,porc_coop,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,-2.225855,2.225855,3.898280,5.710387,2.565480
+99,porc_coop,beta,Prima cooperativa B(S) (β),6,3.036972,3.036972,5.744992,8.589854,2.828427
+99,legitimidad_prom,cumplimiento,Cumplimiento PNIS,1,0.491590,0.491590,0.082712,0.124783,0.253836
+99,legitimidad_prom,prob_erradicacion,Prob. erradicación,4,0.016707,0.016707,0.006782,0.010174,0.608944
+99,legitimidad_prom,legitimidad,Legitimidad inicial,3,0.056037,0.056037,0.055784,0.083835,1.496066
+99,legitimidad_prom,sensibilidad_confianza,Sensibilidad de confianza,2,0.025615,0.102111,0.078811,0.159550,1.562520
+99,legitimidad_prom,tasa_abandono_coca,Tasa de abandono de coca,5,-0.002273,0.003830,0.002709,0.005398,1.409578
+99,legitimidad_prom,alfa_coop,Pesos cooperativos (α₂ = α₁₀),6,-0.001506,0.001506,0.002167,0.003160,2.098827
+99,legitimidad_prom,beta,Prima cooperativa B(S) (β),7,-0.000215,0.000215,0.000407,0.000608,2.828427
+99,armados_activos,cumplimiento,Cumplimiento PNIS,1,-83.250000,83.250000,19.703596,29.600917,0.355567
+99,armados_activos,prob_erradicacion,Prob. erradicación,3,-30.750000,30.750000,10.470986,16.333576,0.531173
+99,armados_activos,legitimidad,Legitimidad inicial,2,-36.000000,36.000000,21.051576,31.494898,0.874858
+99,armados_activos,sensibilidad_confianza,Sensibilidad de confianza,4,-2.625000,23.250000,15.324162,34.023889,1.463393
+99,armados_activos,tasa_abandono_coca,Tasa de abandono de coca,5,-1.875000,7.875000,3.127724,9.444386,1.199287
+99,armados_activos,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,-1.125000,2.250000,3.126299,5.242341,2.329929
+99,armados_activos,beta,Prima cooperativa B(S) (β),6,-2.812500,2.812500,5.320362,7.954951,2.828427
+99,tamano_coalicion_prom,cumplimiento,Cumplimiento PNIS,1,1.372533,1.372533,1.750111,2.684070,1.955560
+99,tamano_coalicion_prom,prob_erradicacion,Prob. erradicación,5,-0.011178,0.011178,0.020828,0.031616,2.828427
+99,tamano_coalicion_prom,legitimidad,Legitimidad inicial,3,-0.000969,0.020886,0.026133,0.044692,2.139815
+99,tamano_coalicion_prom,sensibilidad_confianza,Sensibilidad de confianza,2,0.900000,0.900000,1.713487,2.545584,2.828427
+99,tamano_coalicion_prom,tasa_abandono_coca,Tasa de abandono de coca,4,-0.006194,0.014333,0.020125,0.032721,2.282906
+99,tamano_coalicion_prom,alfa_coop,Pesos cooperativos (α₂ = α₁₀),6,0.010860,0.010860,0.019619,0.030717,2.828427
+99,tamano_coalicion_prom,beta,Prima cooperativa B(S) (β),7,0.000000,0.000000,0.000000,0.000000,0.000000
+120,coca_ilicita,cumplimiento,Cumplimiento PNIS,3,-38428.309335,39500.496028,24876.833142,39509.920303,1.000239
+120,coca_ilicita,prob_erradicacion,Prob. erradicación,1,-68465.419699,68465.419699,17203.220297,26140.337156,0.381804
+120,coca_ilicita,legitimidad,Legitimidad inicial,2,-36667.790179,51523.796063,39581.220830,70831.554509,1.374735
+120,coca_ilicita,sensibilidad_confianza,Sensibilidad de confianza,5,-1513.747145,15030.126533,11314.841020,24180.466386,1.608800
+120,coca_ilicita,tasa_abandono_coca,Tasa de abandono de coca,4,4380.844470,21561.488253,12457.272893,29801.259706,1.382152
+120,coca_ilicita,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,7065.077527,7158.834065,12856.618395,18902.515392,2.640446
+120,coca_ilicita,beta,Prima cooperativa B(S) (β),6,-11101.425836,11101.425836,21000.391546,31399.573958,2.828427
+120,porc_coop,cumplimiento,Cumplimiento PNIS,3,13.581489,13.958753,8.246434,13.174164,0.943792
+120,porc_coop,prob_erradicacion,Prob. erradicación,1,23.277163,23.277163,5.310744,8.021241,0.344597
+120,porc_coop,legitimidad,Legitimidad inicial,2,12.242203,17.599346,13.014269,23.707107,1.347045
+120,porc_coop,sensibilidad_confianza,Sensibilidad de confianza,5,0.660211,4.734658,3.865409,7.927076,1.674266
+120,porc_coop,tasa_abandono_coca,Tasa de abandono de coca,4,-2.508803,6.998239,4.679432,10.136833,1.448483
+120,porc_coop,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,-2.263581,2.527666,4.069302,6.093612,2.410766
+120,porc_coop,beta,Prima cooperativa B(S) (β),6,3.772636,3.772636,7.136635,10.670625,2.828427
+120,legitimidad_prom,cumplimiento,Cumplimiento PNIS,1,0.236621,0.236621,0.043375,0.068237,0.288380
+120,legitimidad_prom,prob_erradicacion,Prob. erradicación,4,0.045697,0.045697,0.013467,0.020736,0.453781
+120,legitimidad_prom,legitimidad,Legitimidad inicial,3,0.061397,0.061739,0.051808,0.078072,1.264551
+120,legitimidad_prom,sensibilidad_confianza,Sensibilidad de confianza,2,0.169404,0.169404,0.054356,0.083991,0.495805
+120,legitimidad_prom,tasa_abandono_coca,Tasa de abandono de coca,5,-0.001712,0.009196,0.004546,0.011943,1.298675
+120,legitimidad_prom,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,-0.004844,0.005073,0.009500,0.014074,2.774260
+120,legitimidad_prom,beta,Prima cooperativa B(S) (β),6,0.006168,0.006168,0.011669,0.017447,2.828427
+120,armados_activos,cumplimiento,Cumplimiento PNIS,1,-62.250000,62.250000,12.298986,19.041308,0.305884
+120,armados_activos,prob_erradicacion,Prob. erradicación,3,-26.437500,27.937500,11.149147,20.187403,0.722592
+120,armados_activos,legitimidad,Legitimidad inicial,2,-31.500000,32.625000,22.010277,34.064015,1.044108
+120,armados_activos,sensibilidad_confianza,Sensibilidad de confianza,4,2.250000,20.625000,13.888018,30.362100,1.472102
+120,armados_activos,tasa_abandono_coca,Tasa de abandono de coca,5,-3.187500,12.937500,7.172952,17.148381,1.325479
+120,armados_activos,alfa_coop,Pesos cooperativos (α₂ = α₁₀),6,0.000000,6.750000,7.507087,13.392429,1.984063
+120,armados_activos,beta,Prima cooperativa B(S) (β),7,-2.250000,2.250000,4.256289,6.363961,2.828427
+120,tamano_coalicion_prom,cumplimiento,Cumplimiento PNIS,1,3.291506,3.315289,2.210063,3.390300,1.022626
+120,tamano_coalicion_prom,prob_erradicacion,Prob. erradicación,3,0.282366,0.287911,0.364489,0.566179,1.966505
+120,tamano_coalicion_prom,legitimidad,Legitimidad inicial,6,-0.006164,0.055635,0.043792,0.089573,1.610015
+120,tamano_coalicion_prom,sensibilidad_confianza,Sensibilidad de confianza,2,2.195180,2.200040,2.112584,3.123910,1.419933
+120,tamano_coalicion_prom,tasa_abandono_coca,Tasa de abandono de coca,4,-0.109082,0.172930,0.165990,0.290148,1.677838
+120,tamano_coalicion_prom,alfa_coop,Pesos cooperativos (α₂ = α₁₀),7,-0.016822,0.029322,0.027525,0.049747,1.696574
+120,tamano_coalicion_prom,beta,Prima cooperativa B(S) (β),5,0.066695,0.066695,0.126166,0.188642,2.828427
