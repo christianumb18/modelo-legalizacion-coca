@@ -36,8 +36,26 @@ INDICADORES: dict[str, tuple[str, str]] = {
     "tamano_coalicion_prom": ("Tamaño medio de coalición", "campesinos"),
 }
 
-COALICIONES = ("ninguna", "netlogo", "shapley")
+# En v2 las áreas salen en hectáreas (D-03), la riqueza en miles de COP y el agravio en [-1, 1] (C27).
+UNIDADES_V2: dict[str, str] = {
+    "coca_ilicita": "hectáreas",
+    "coca_legal": "hectáreas",
+    "riqueza_prom": "miles de COP por hogar",
+    "grievance_prom": "índice −1 a 1",
+}
+
+
+def indicadores(modo: str) -> dict[str, tuple[str, str]]:
+    """Título y unidad de cada indicador según la versión del modelo."""
+    if modo != "v2":
+        return INDICADORES
+    return {k: (titulo, UNIDADES_V2.get(k, unidad)) for k, (titulo, unidad) in INDICADORES.items()}
+
+
+# "version": lo que usa cada versión por defecto (v2: Shapley; legacy y v1: sin coaliciones).
+COALICIONES = ("version", "ninguna", "netlogo", "shapley")
 NOMBRES_COALICIONES = {
+    "version": "Según la versión (v2: Shapley)",
     "ninguna": "Sin coaliciones",
     "netlogo": "Réplica de NetLogo",
     "shapley": "Shapley (v2)",
@@ -60,7 +78,7 @@ class Configuracion:
 
     params: Parametros
     modo: str = "v1"
-    coaliciones: str = "ninguna"
+    coaliciones: str = "version"
     shapley: ParametrosShapley = field(default_factory=ParametrosShapley)
 
     def __post_init__(self) -> None:
@@ -73,11 +91,14 @@ class Configuracion:
             params = replace(params, escenario=escenario)
         if semilla is not None:
             params = replace(params, semilla=semilla)
+        coaliciones = self.coaliciones
+        if coaliciones == "version":
+            coaliciones = "shapley" if self.modo == "v2" else "ninguna"
         gestor = {
             "ninguna": None,
             "netlogo": GestorCoalicionesNetLogo(),
             "shapley": GestorCoalicionesShapley(self.shapley),
-        }[self.coaliciones]
+        }[coaliciones]
         return ModeloCoca(params=params, modo=self.modo, gestor_coaliciones=gestor)
 
 
@@ -158,8 +179,14 @@ def _estado_parches(modelo: ModeloCoca) -> np.ndarray:
     dentro = ent.dentro
     con_coca = dentro & (np.nan_to_num(ent.stock_coca) > UMBRAL_COCA)
     estado[dentro] = SIN_COCA
-    estado[con_coca & ~ent.legalizado] = COCA_ILICITA
-    estado[con_coca & ent.legalizado] = COCA_LEGAL
+    if modelo.modo == "v2":
+        # En v2 la zona legalizada solo habilita: cada parche mezcla coca legal e ilícita según
+        # lo que decidan sus campesinos (C28). Se pinta con lo que predomina, como en los indicadores.
+        legal = ent.legalizado & (modelo.fraccion_coca_legal_parche >= 0.5)
+    else:
+        legal = ent.legalizado
+    estado[con_coca & ~legal] = COCA_ILICITA
+    estado[con_coca & legal] = COCA_LEGAL
     return estado
 
 

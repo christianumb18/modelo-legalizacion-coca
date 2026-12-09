@@ -18,13 +18,13 @@ from coca_abm.cooperative import ParametrosShapley
 from coca_abm.tablero import (
     COALICIONES,
     FUERA,
-    INDICADORES,
     NOMBRES_COALICIONES,
     NOMBRES_ESTADO,
     Configuracion,
     correr_con_mapas,
     correr_lote,
     formatear,
+    indicadores,
     resumen,
 )
 
@@ -83,9 +83,9 @@ def correr(config, escenarios, semillas) -> pd.DataFrame:
 # --------------------------------------------------------------------------------------
 # Gráficos
 # --------------------------------------------------------------------------------------
-def grafico_indicador(df: pd.DataFrame, indicador: str) -> go.Figure:
+def grafico_indicador(df: pd.DataFrame, indicador: str, nombres: dict) -> go.Figure:
     """Media por escenario con su banda de confianza del 95 %."""
-    titulo, unidad = INDICADORES[indicador]
+    titulo, unidad = nombres[indicador]
     fig = go.Figure()
     for escenario, r in resumen(df, indicador).groupby("escenario", sort=False):
         color = COLORES_ESCENARIO[escenario]
@@ -103,23 +103,23 @@ def grafico_indicador(df: pd.DataFrame, indicador: str) -> go.Figure:
     return fig
 
 
-def cuadricula(df: pd.DataFrame, indicadores) -> None:
+def cuadricula(df: pd.DataFrame, elegidos, nombres: dict) -> None:
     columnas = st.columns(2)
-    for i, indicador in enumerate(indicadores):
+    for i, indicador in enumerate(elegidos):
         with columnas[i % 2]:
-            st.plotly_chart(grafico_indicador(df, indicador))
+            st.plotly_chart(grafico_indicador(df, indicador, nombres))
 
 
-def tabla_final(df: pd.DataFrame) -> pd.DataFrame:
+def tabla_final(df: pd.DataFrame, nombres: dict) -> pd.DataFrame:
     ultimo = df["tick"].max()
     filas = {}
-    for indicador in INDICADORES:
+    for indicador, (titulo, unidad) in nombres.items():
         r = resumen(df[df["tick"] == ultimo], indicador).set_index("escenario")
         for escenario, fila in r.iterrows():
             texto = formatear(fila["media"], 2)
             if fila["n"] > 1:
                 texto += f" ± {formatear(fila['superior'] - fila['media'], 2)}"
-            filas.setdefault(INDICADORES[indicador][0], {})[escenario] = texto
+            filas.setdefault(f"{titulo} ({unidad})", {})[escenario] = texto
     return pd.DataFrame(filas).T
 
 
@@ -138,9 +138,10 @@ def main() -> None:
     vista = st.sidebar.radio("Vista", VISTAS)
 
     with st.sidebar.form("parametros"):
-        modo = st.radio("Versión del modelo", ("v1", "legacy"), horizontal=True,
-                        help="v1: corrige el cableado del código de la tesis. legacy: reproduce v0 "
-                             "con todos sus errores.")
+        modo = st.radio("Versión del modelo", ("v2", "v1", "legacy"), index=1, horizontal=True,
+                        help="v2: mejoras estructurales (decisión libre, confianza dinámica, "
+                             "coaliciones con Shapley, pesos y hectáreas). v1: corrige el cableado "
+                             "del código de la tesis. legacy: reproduce v0 con todos sus errores.")
         escenario = st.selectbox("Escenario", ESCENARIOS, index=4,
                                  help="Para las vistas «Simular un escenario» y «Mapa».")
         c1, c2 = st.columns(2)
@@ -158,7 +159,9 @@ def main() -> None:
 
         st.markdown("**Coaliciones de campesinos**")
         coaliciones = st.selectbox("Mecanismo", COALICIONES, index=0,
-                                   format_func=NOMBRES_COALICIONES.get)
+                                   format_func=NOMBRES_COALICIONES.get,
+                                   help="Por defecto, v2 forma coaliciones con Shapley y legacy y v1 "
+                                        "no forman coaliciones, como el código original.")
         with st.expander("Supuestos de v(S) (Shapley)"):
             alfa2 = st.slider("α₂ · alternativas productivas", 0.0, 1.0, 0.10, 0.05)
             alfa10 = st.slider("α₁₀ · factores socioeconómicos", 0.0, 1.0, 0.10, 0.05)
@@ -176,9 +179,13 @@ def main() -> None:
     if modo == "legacy":
         st.sidebar.warning("En legacy, `setup` fija legitimidad, cumplimiento, erradicación, inicio y "
                            "horizonte en sus valores de v0 (error E14): esos controles no tienen efecto.")
-    if coaliciones != "ninguna" and legitimidad <= 0.5:
+    if modo == "v2":
+        st.sidebar.info("En v2 la confianza cambia con el cumplimiento del Estado y las coaliciones "
+                        "aparecen cuando supera 0,5. Cada corrida tarda unas 2,5 veces más que en v1.")
+    elif coaliciones in ("netlogo", "shapley") and legitimidad <= 0.5:
         st.sidebar.info("Las coaliciones solo se forman entre campesinos con confianza mayor que 0,5. "
                         "Suba la legitimidad para activarlas.")
+    nombres = indicadores(modo)
 
     # --------------------------------------------------------------------------------------
     # Vistas
@@ -192,10 +199,10 @@ def main() -> None:
         st.subheader(f"Escenario {escenario}: {len(semillas)} corrida(s), versión {modo}")
         final = df[df["tick"] == df["tick"].max()]
         for col, indicador in zip(st.columns(len(PRINCIPALES)), PRINCIPALES):
-            titulo, unidad = INDICADORES[indicador]
+            titulo, unidad = nombres[indicador]
             col.metric(f"{titulo} (mes {horizonte})", formatear(final[indicador].mean()),
                        help=unidad)
-        cuadricula(df, INDICADORES)
+        cuadricula(df, nombres, nombres)
         descargar(df, f"simulacion_{escenario}.csv")
 
     elif vista == "Comparar escenarios":
@@ -205,12 +212,12 @@ def main() -> None:
         st.caption(f"{len(elegidos)} escenarios × {len(semillas)} corrida(s): la primera vez puede "
                    "tardar; después los resultados quedan guardados.")
         df = correr(config, elegidos, semillas)
-        indicadores = st.multiselect("Indicadores", list(INDICADORES),
-                                     default=[*PRINCIPALES, "transiciones_acum", "grievance_prom"],
-                                     format_func=lambda k: INDICADORES[k][0])
-        cuadricula(df, indicadores)
+        elegidos_ind = st.multiselect("Indicadores", list(nombres),
+                                      default=[*PRINCIPALES, "transiciones_acum", "grievance_prom"],
+                                      format_func=lambda k: nombres[k][0])
+        cuadricula(df, elegidos_ind, nombres)
         st.subheader(f"Valores en el mes {df['tick'].max()} (media ± IC 95 %)")
-        st.dataframe(tabla_final(df), width="stretch")
+        st.dataframe(tabla_final(df, nombres), width="stretch")
         descargar(df, "comparacion_escenarios.csv")
 
     elif vista == "Mapa":
@@ -262,8 +269,13 @@ def main() -> None:
 
     - **legacy (v0):** el código entregado en la tesis, reconstruido con todos sus errores.
     - **v1:** el mismo modelo con las correcciones de cableado, validado contra NetLogo.
-    - **Coaliciones Shapley (v2):** reparto del valor de cada coalición según la contribución de cada
-      campesino, con la función de valor de la tesis.
+    - **v2:** mejoras estructurales sobre v1 (C27–C31). El campesino decide si cultivar coca legal
+      en vez de recibirla por decreto, la confianza sube o baja con el cumplimiento del Estado, los
+      cultivos dependen de quién los siembra, el aprendizaje es individual con exploración y el
+      pago atrasado se liquida en el mes 100. Áreas en hectáreas, riqueza en miles de COP por hogar
+      y agravio entre −1 y 1.
+    - **Coaliciones con Shapley:** reparto del valor de cada coalición (hasta 5 campesinos) según la
+      contribución de cada miembro, con la función de valor de la tesis. Activas por defecto en v2.
 
     El detalle de cada cambio y error está en `docs/REGISTRO_DE_CAMBIOS.md` y la descripción completa
     del modelo en `docs/ODD.md`.

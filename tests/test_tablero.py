@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from coca_abm import Parametros, contrato
+from coca_abm.cooperative import GestorCoalicionesShapley
 from coca_abm.tablero import (
     COCA_ILICITA,
     COCA_LEGAL,
@@ -16,6 +17,7 @@ from coca_abm.tablero import (
     correr_con_mapas,
     correr_lote,
     formatear,
+    indicadores,
     resumen,
 )
 
@@ -30,6 +32,44 @@ def test_indicadores_son_columnas_del_contrato():
 def test_coaliciones_invalidas():
     with pytest.raises(ValueError):
         Configuracion(CORTO, coaliciones="otra")
+
+
+@pytest.mark.parametrize(("modo", "con_shapley"), [("legacy", False), ("v1", False), ("v2", True)])
+def test_coaliciones_segun_la_version(modo, con_shapley):
+    # Por defecto la app usa lo mismo que ModeloCoca: Shapley solo en v2 (C30).
+    gestor = Configuracion(CORTO, modo=modo).modelo().gestor_coaliciones
+    assert isinstance(gestor, GestorCoalicionesShapley) == con_shapley
+    assert con_shapley or gestor is None
+    assert Configuracion(CORTO, modo=modo, coaliciones="ninguna").modelo().gestor_coaliciones is None
+
+
+def test_unidades_de_v2():
+    assert indicadores("v1") is INDICADORES
+    v2 = indicadores("v2")
+    assert v2.keys() == INDICADORES.keys()
+    assert v2["coca_ilicita"][1] == "hectáreas"
+    assert v2["riqueza_prom"][1] == "miles de COP por hogar"
+    assert v2["porc_coop"] == INDICADORES["porc_coop"]
+
+
+def test_mapa_v2_pinta_coca_ilicita_dentro_de_la_zona_legalizada():
+    # En v2 legalizar solo habilita: con cumplimiento de 0,60 sigue habiendo coca ilícita (C28),
+    # y el mapa no debe pintar todo de verde como en v1.
+    config = Configuracion(replace(CORTO, escenario="total-mala", horizonte_ticks=40), modo="v2")
+    corrida = correr_con_mapas(config)
+    final = corrida.datos.iloc[-1]
+    ilicitas_mapa = int((corrida.estado[-1] == COCA_ILICITA).sum())
+    ilicitas_indicador = final["coca_ilicita"] / final["coca_total"] * \
+        int(np.isin(corrida.estado[-1], (COCA_ILICITA, COCA_LEGAL)).sum())
+    assert ilicitas_mapa > 0
+    assert abs(ilicitas_mapa - ilicitas_indicador) < 0.15 * 636
+
+
+def test_lote_v2_corre_y_cumple_el_contrato():
+    df = correr_lote(Configuracion(CORTO, modo="v2"), escenarios=("total-buena",), semillas=(1000,))
+    assert len(df) == CORTO.horizonte_ticks + 1
+    assert (df["riqueza_prom"] > 0).all()
+    assert df["grievance_prom"].between(-1, 1).all()
 
 
 def test_lote_corre_cada_escenario_con_cada_semilla_y_reporta_progreso():
