@@ -208,6 +208,8 @@ En `v0` coexisten dos esquemas de aprendizaje por refuerzo desacoplados (E11):
 1. **Aproximación lineal global (`decidir-cultivo`), que gobierna la decisión:** dos vectores de pesos de dimensión $1 \times 3$, `weights-cacao` y `weights-coca`, inicializados en 0,1 y **compartidos por los 994 campesinos**. En cada turno del agente se actualizan con tasa $\alpha = 0{,}1$ usando la recompensa escalada del turno previo (`pago / scale_factor`), sin término de estado siguiente ($\gamma = 0$ efectivo en la regla lineal), sin exploración ($\varepsilon = 0$) y con recorte componente a componente en $[-100, 100]$.
 2. **Q-learning tabular individual (`cosechar-y-mover`), sin efecto en la decisión:** cada campesino actualiza `q-cacao` o `q-coca` con $\alpha = 0{,}1$, $\gamma = 0{,}9$ y recompensa `pago - net_risk`, pero ninguna regla posterior lee esas dos variables.
 
+> **Diferencias en Python.** En `modo="v2"` (`PoliticaQLearningLineal` en `src/coca_abm/learning.py`, `ERR-10`), cada campesino mantiene sus propios vectores lineales de dimensión 4 sobre `[1, grievance, net_risk, densidad_vecinal]` para `"cacao"`, `"coca_legal"` y `"coca_ilicita"`, elige mediante exploración $\varepsilon$-greedy decreciente con bono UCB sobre acciones poco visitadas (sin imponer `"coca_legal"` por decreto en zonas legalizadas, `ERR-03`) y actualiza sus pesos al cierre del turno sobre `(s, a, r, s')` con paso semi-gradiente TD(0) normalizado ($\gamma = 0{,}9$) sin recorte artificial en $\pm 100$.
+
 ### 4.6 Predicción
 
 La predicción de retornos futuros es implícita: en la regla activa proviene del producto interno entre los pesos globales y `state-features`, mientras que la anticipación descontada $\gamma \max(Q_{\text{cacao}}, Q_{\text{coca}})$ solo se calcula en la actualización tabular inactiva (E11).
@@ -240,7 +242,7 @@ El único colectivo operativo en `v0` es el conjunto local `vecinos` de cada cam
 
 Si se invocara, formaría coaliciones entre vecinos con `confianza > 0,5` que aún no pertenecen a ninguna. Como la confianza queda fija en `legitimidad` = 0,30 (E02), tampoco se formaría ninguna. Además, la coalición toma a todos los vecinos elegibles, sin tope de tamaño (E22), y la lista se vacía sin reiniciar `coalicion_id` (E21).
 
-> **Diferencias en Python.** `src/coca_abm/cooperative.py` ofrece dos gestores de coaliciones para `ModeloCoca(gestor_coaliciones=...)`, que se forman en cada tick antes del dilema. `GestorCoalicionesNetLogo` replica `formar-coaliciones` con sus errores (C24). `GestorCoalicionesShapley` (v2, C25) agrega un tope de 5 miembros y reparte por valor de Shapley de la v(S) de la tesis. En los dos casos solo hay coaliciones si la legitimidad supera 0,5, lo que en `v1` se puede fijar con el parámetro (E14 corregido).
+> **Diferencias en Python.** `src/coca_abm/cooperative.py` ofrece dos gestores de coaliciones para `ModeloCoca(gestor_coaliciones=...)`, que se forman en cada tick antes del dilema. `GestorCoalicionesNetLogo` replica `formar-coaliciones` con sus errores (C24). `GestorCoalicionesShapley` (v2, C25) agrega un tope de 5 miembros y reparte por valor de Shapley de la v(S) de la tesis. En `v1` solo hay coaliciones si el parámetro `legitimidad` supera 0,5 (E14 corregido); en `modo="v2"`, `GestorCoalicionesShapley` queda activo por defecto y se enciende de manera endógena cuando la `confianza` dinámica de los campesinos supera 0,5 (`ERR-07` y `ERR-08`), aun partiendo de `legitimidad = 0,30`.
 
 ### 4.11 Observación
 
@@ -280,6 +282,8 @@ $$S \leftarrow \min\!\left(K_p,\; S + r\,S\left(1 - \frac{S}{K_p}\right)\right)$
 
 En `v0` se aplican a continuación dos multiplicaciones adicionales $V_p \leftarrow \min(1,\, 0{,}95\,V_p)$ en el mismo tick, produciendo una atenuación efectiva de $0{,}95^3 \approx 0{,}857$ antes de la acción armada (E07; corregido a un único decaimiento en `v1`).
 
+> **Diferencias en Python (`v2`).** En `modo="v2"` (`paso_violencia_base` y `paso_stocks_v2` en `src/coca_abm/economy.py`, `ERR-04`), `presencia_ilicita` decae también en cada tick (`× 0,85`) para evitar su saturación irreversible en 1,0 cuando los grupos armados se retiran; `stock_coca` crece únicamente en los parches con cultivadores activos de coca y decae por abandono (`tasa_abandono_coca = 0,12`) o sustitución activa hacia cacao; y `coca_ilicita`, `coca_legal` y `coca_total` se expresan en hectáreas equivalentes mediante `HA_POR_PARCELA = 453,665184` (`D-03`), separando la fracción legal por la proporción de cultivadores legales en cada parche.
+
 ### 7.2 Agravio e ingresos (`calcular-grievance`)
 
 Para un campesino ubicado en el parche $p$ con stock de coca $S_c$, stock de cacao $S_k$ y capacidad $K_p$:
@@ -294,11 +298,15 @@ Para un campesino ubicado en el parche $p$ con stock de coca $S_c$, stock de cac
 
 $$\text{grievance} = \frac{I_{\text{ilícito}} - (I_{\text{legal}} + \text{subsidios})}{I_{\text{ilícito}} + 1}\,(1 - \text{confianza})$$
 
+> **Diferencias en Python (`v2`).** En `modo="v2"` (`calcular_ingresos_y_agravio` en `src/coca_abm/economy.py`, `ERR-09`), precios en COP/kg se llevan a miles de COP y tanto el rendimiento de pasta/clorhidrato como el paquete semestral PNIS se mensualizan (`MESES_POR_SEMESTRE = 6`), normalizando el costo de procesamiento por la productividad del parche, eliminando el factor extra `scale_factor` en `subsidios`, restringiendo los subsidios a campesinos cooperadores dentro de parches habilitados y acotando el agravio de forma simétrica en $[-1, 1]$ mediante $(I_{\text{ilíc}} - I_{\text{leg,disp}}) / (I_{\text{ilíc}} + I_{\text{leg,disp}} + 1) \cdot (1 - \text{confianza})$.
+
 ### 7.3 Riesgo percibido (`calcular-riesgo`)
 
 Si `legalizacion = true` y el parche actual está `legalizado`, el riesgo de arresto es 0; en caso contrario:
 
 $$\text{riesgo\_arresto} = p_{\text{errad}}\,(1 - \text{presencia\_ilicita}_p) + 0{,}2\,\text{violencia\_level}_p, \qquad \text{net\_risk} = \text{aversion\_riesgo} \cdot \text{riesgo\_arresto}$$
+
+> **Diferencias en Python (`v2`).** En `modo="v2"` (`ERR-03`), los cultivos legales (`"cacao"` y `"coca_legal"`) tienen `net_risk = 0`, mientras que quien mantiene `"coca_ilicita"` dentro de un parche legalizado conserva riesgo positivo de fiscalización estatal.
 
 ### 7.4 Decisión de cultivo y actualización lineal (`decidir-cultivo`)
 
@@ -335,9 +343,11 @@ $$p_{\text{desmov}} = 0{,}002 + 0{,}018\left(1 - \frac{C_{\text{ilíc}}}{300}\ri
 
    donde $\bar{L}_{r \le 5}$ es el promedio de `confianza` de los campesinos en radio 5 (o `legitimidad` global si no hay ninguno, C09). En `base` y `parcial`, cuando $C_{\text{ilíc}} > 450$, $p_{\text{desmov}} < 0$ (E20; acotada a $[0, 1]$ en `v1`). Si un uniforme $U[0, 1) < p_{\text{desmov}}$, el armado cambia su raza a `policias` en la misma coordenada (E13).
 
+> **Diferencias en Python (`v2`).** En `modo="v2"` (`ERR-12`), la desmovilización solo se evalúa en parches con `legalizado = true`, emplea el techo territorial de 636 parches de Colombia, corrige el signo de la legitimidad local ($+0{,}015\,\bar{L}_{r \le 5}$) y reincorpora únicamente una fracción `tasa_reincorporacion_policia = 0,10` de los desmovilizados a la policía.
+
 ### 7.8 Erradicación policial y activación de escenarios (`erradicacion-y-subsidios`, `activar-legalizacion`)
 
 - **Erradicación:** cada policía busca `one-of campesinos in-radius 2 with [estado = "coca_ilicita"]` y, si existe, cambia su `estado` a `"cacao"` y suma 1 a `erradicaciones_tick`. En `v0` esto ocurre con probabilidad 1 ignorando `prob_eradication` (E12); en `v1` cada policía actúa condicionado a $U[0, 1) < \text{prob\_eradication}$.
 - **Activación de políticas (`activar-legalizacion`):** cuando `ticks = inicio_legalizacion` (24) y `escenario != "base"`, fija `legalizacion = true`. En `parcial` marca `legalizado = true` en los parches de Nariño y Cauca (0 en `v0` por E01; 36 en `v1`); en los tres `total-*` marca todos los parches del territorio. Luego ajusta `cumplimiento` a 0,60 en `total-mala` y a 1,0 en `total-buena` (y también en `total-realista` dentro de `v0`, dejando inalcanzable la condición `ticks = 100`, E04; en `v1`, `total-realista` conserva 0,85 hasta el tick 99 y sube a 1,0 cuando `ticks = 100` en `go`).
 
-> **Diferencias en Python.** La arquitectura en `src/coca_abm/` separa las fórmulas deterministas de ingresos, agravio, riesgo, dilema y crecimiento (`economy.py`), las reglas de aprendizaje (`learning.py`), las políticas por escenario (`scenarios.py`), las tres clases de agentes Mesa (`agents/`) y el orquestador (`model.py`), manteniendo un interruptor explícito entre `modo="legacy"` (réplica de `v0` verificada contra `data/referencia/referencia_v0_5x30.csv`) y `modo="v1"` (cableado corregido para el contraste con NetLogo `v1`), dejando preparado el punto de acople para `cooperative.py` (`v2`).
+> **Diferencias en Python.** La arquitectura en `src/coca_abm/` separa las fórmulas deterministas de ingresos, agravio, riesgo, dilema, crecimiento y confianza (`economy.py`), las reglas de aprendizaje (`learning.py`), las políticas por escenario (`scenarios.py`), el juego cooperativo (`cooperative.py`), las tres clases de agentes Mesa (`agents/`) y el orquestador (`model.py`), manteniendo tres modos explícitos: `modo="legacy"` (réplica de `v0` verificada contra `data/referencia/referencia_v0_5x30.csv`), `modo="v1"` (cableado corregido con paridad estadística verificada contra `data/referencia/referencia_v1_5x50.csv`) y `modo="v2"` (mejoras estructurales: patrullaje policial espacial y descuento del 65 % del `stock_coca` al erradicar, evolución endógena de `confianza` en $[0, 1]$ y liquidación retroactiva en el tick 100 de los subsidios retenidos en `total-realista`, `ERR-02`, `ERR-08` y `ERR-14`).

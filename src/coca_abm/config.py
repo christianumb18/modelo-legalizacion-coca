@@ -8,6 +8,12 @@ from dataclasses import asdict, dataclass, field
 
 ESCENARIOS = ("base", "parcial", "total-mala", "total-buena", "total-realista")
 
+# Decisión D-03 (docs/CONTRATO_INTERFAZ.md): factor parcelas -> hectáreas equivalentes en v2,
+# calibrado sobre la media en el tick 24 de las 250 corridas de referencia_v1_5x50.csv
+# (557.68 parcelas con stock_coca > 0.7 -> 253.000 ha reportadas por UNODC 2023).
+PARCELAS_REFERENCIA_V1_TICK24: float = 557.68
+HA_POR_PARCELA: float = round(253_000.0 / PARCELAS_REFERENCIA_V1_TICK24, 6)
+
 
 @dataclass
 class Parametros:
@@ -37,7 +43,7 @@ class Parametros:
     precio_clorhidrato: float = 80_000_000
     costo_procesamiento: float = 500_000
 
-    # Subsidios PNIS (unidades del modelo original; pendiente de precisar, ver E10)
+    # Subsidios PNIS (unidades del modelo original; en v2 se interpretan en miles de COP, E10)
     subsidios: dict = field(default_factory=lambda: {
         "AAI": 1000, "ATI": 800, "SA": 500, "PPCC": 2000, "PPCL": 3000,
     })
@@ -48,6 +54,14 @@ class Parametros:
     umbral_movimiento: float = 0.40
     escala: int = 100
 
+    # Parámetros estructurales adicionales para v2 (ignorados en legacy y v1)
+    ha_por_parcela: float = HA_POR_PARCELA
+    epsilon_inicial: float = 0.15
+    sensibilidad_confianza: float = 0.035
+    tasa_abandono_coca: float = 0.12
+    efecto_erradicacion_stock: float = 0.65
+    tasa_reincorporacion_policia: float = 0.10
+
     # Mundo (50 x 50 parches, igual que v0)
     ancho: int = 50
     alto: int = 50
@@ -55,10 +69,25 @@ class Parametros:
     def __post_init__(self) -> None:
         if self.escenario not in ESCENARIOS:
             raise ValueError(f"Escenario desconocido: {self.escenario!r}. Use uno de {ESCENARIOS}.")
-        for nombre in ("legitimidad", "cumplimiento", "prob_erradicacion", "impuesto_legal"):
+        for nombre in (
+            "legitimidad",
+            "cumplimiento",
+            "prob_erradicacion",
+            "impuesto_legal",
+            "epsilon_inicial",
+            "tasa_abandono_coca",
+            "efecto_erradicacion_stock",
+            "tasa_reincorporacion_policia",
+        ):
             valor = getattr(self, nombre)
             if not 0 <= valor <= 1:
                 raise ValueError(f"{nombre} debe estar entre 0 y 1 (recibido {valor}).")
+        if self.ha_por_parcela <= 0:
+            raise ValueError(f"ha_por_parcela debe ser positivo (recibido {self.ha_por_parcela}).")
+        if self.sensibilidad_confianza < 0:
+            raise ValueError(
+                f"sensibilidad_confianza debe ser >= 0 (recibido {self.sensibilidad_confianza})."
+            )
 
     def como_dict(self) -> dict:
         return asdict(self)

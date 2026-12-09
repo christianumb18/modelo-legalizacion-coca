@@ -1,6 +1,6 @@
 """Orquestador Mesa del modelo híbrido de legalización regulada de la coca.
 
-Soporta dos modos explícitos:
+Soporta tres modos explícitos:
 - `"legacy"`: réplica fiel del comportamiento de `Legalizacion_Coca_Colombia_v0.nlogo`
   (conservando los errores originales `E01`–`E20`) para validación estadística contra
   `data/referencia/referencia_v0_5x30.csv`.
@@ -8,6 +8,13 @@ Soporta dos modos explícitos:
   (`ERR-01`, `ERR-02`, `ERR-04` en métrica, `ERR-05`, `ERR-06`, `ERR-11`, `ERR-12` en cota,
   `ERR-13` y `ERR-14`) manteniendo las ecuaciones económicas base para contrastar paridad con
   NetLogo `v1`.
+- `"v2"`: incorpora las mejoras estructurales en Python (`ERR-02` pago retroactivo, `ERR-03`
+  decisión libre y área no tautológica en hectáreas `D-03`, `ERR-04` stocks acoplados a
+  cultivadores y erradicación, `ERR-07` coaliciones con reparto de Shapley por defecto,
+  `ERR-08` confianza institucional dinámica, `ERR-09` escalas monetarias en miles de COP y
+  agravio acotado en `[-1, 1]`, `ERR-10` Q-learning lineal TD(0) individual con exploración
+  decreciente, `ERR-12` desmovilización con signo positivo de legitimidad y reincorporación
+  parcial, y `ERR-14` patrullaje espacial policial).
 """
 
 from __future__ import annotations
@@ -25,9 +32,12 @@ import pandas as pd
 from coca_abm import contrato
 from coca_abm.agents import Armado, Campesino, Policia
 from coca_abm.config import Parametros
+from coca_abm.cooperative import GestorCoalicionesShapley
 from coca_abm.economy import (
     paso_crecimiento_logistico,
+    paso_stocks_v2,
     paso_violencia_base,
+    subsidio_mensual_base_v2,
     suma_subsidios_base,
 )
 from coca_abm.environment import (
@@ -39,7 +49,8 @@ from coca_abm.environment import (
 from coca_abm.learning import PesosLinealesQ
 from coca_abm.scenarios import activar_legalizacion, actualizar_eventos_escenario
 
-MODOS_MODELO = ("legacy", "v1")
+MODOS_MODELO = ("legacy", "v1", "v2")
+_GESTOR_POR_DEFECTO = object()
 
 _DEPARTAMENTOS_CACHE: Departamentos | None = None
 _CAND_R2_CACHE: dict[
@@ -63,13 +74,13 @@ class ModeloCoca(mesa.Model):
         params: Parametros | None = None,
         modo: str = "v1",
         departamentos: Departamentos | None = None,
-        gestor_coaliciones: Any | None = None,
+        gestor_coaliciones: Any = _GESTOR_POR_DEFECTO,
     ) -> None:
         if modo not in MODOS_MODELO:
             raise ValueError(f"Modo de modelo desconocido: {modo!r}. Use uno de {MODOS_MODELO}.")
         self.params: Parametros = params if params is not None else Parametros()
         self.modo: str = modo
-        self.version_modelo: str = "v0" if modo == "legacy" else "v1"
+        self.version_modelo: str = {"legacy": "v0", "v1": "v1", "v2": "v2"}[modo]
 
         # En modo legacy, `setup` sobrescribe siete deslizadores con constantes fijas (E14).
         if modo == "legacy":
@@ -97,6 +108,7 @@ class ModeloCoca(mesa.Model):
             departamentos=deptos,
         )
         self.rejilla = self.entorno.rejilla
+        self.num_parches_territorio: int = int(self.entorno.dentro.sum())
         self._min_pxcor: int = self.rejilla.min_pxcor
         self._max_pycor: int = self.rejilla.max_pycor
         self._min_pycor: int = self._max_pycor - self.rejilla.alto + 1
@@ -112,19 +124,34 @@ class ModeloCoca(mesa.Model):
         self.campesinos_en_centros: bool = len(self.celdas_destino_campesinos) > 0
 
         self.pesos_q: PesosLinealesQ = PesosLinealesQ()
-        self.gestor_coaliciones: Any | None = gestor_coaliciones
+        if gestor_coaliciones is _GESTOR_POR_DEFECTO:
+            self.gestor_coaliciones: Any | None = (
+                GestorCoalicionesShapley() if modo == "v2" else None
+            )
+        else:
+            self.gestor_coaliciones = gestor_coaliciones
 
         self.ticks: int = 0
         self.legalizacion: bool = False
         self.cumplimiento_actual: float = float(self.params_efectivos.cumplimiento)
-        self._base_subsidios_escalada: float = (
-            suma_subsidios_base(self.params_efectivos.subsidios) * self.params_efectivos.escala
-        )
+        if modo == "v2":
+            self._base_subsidios_escalada = subsidio_mensual_base_v2(
+                self.params_efectivos.subsidios
+            )
+        else:
+            self._base_subsidios_escalada = suma_subsidios_base(
+                self.params_efectivos.subsidios
+            ) * float(self.params_efectivos.escala)
         self.subsidios_agente_tick: float = (
             self._base_subsidios_escalada * self.cumplimiento_actual
         )
         self.pago_subsidios_atrasados: bool = False
         self.vision_efectiva: float = float(self.params_efectivos.vision)
+        self.fraccion_coca_legal_parche: np.ndarray = np.zeros(
+            self.rejilla.forma, dtype=np.float64
+        )
+        self.parcelas_ilicitas: float = 0.0
+        self.parcelas_legales: float = 0.0
 
         self._offsets_continuos_cache: dict[
             float, tuple[list[tuple[int, int]], list[tuple[int, int]]]
@@ -460,12 +487,10 @@ class ModeloCoca(mesa.Model):
             dy = np.minimum(dy, self.rejilla.alto - dy)
             r2 = self.vision_efectiva * self.vision_efectiva
             adentro = (dx * dx + dy * dy) <= r2
-            if self.modo == "legacy":
-                # El efecto de tortugas aún en `(0, 0)` durante `create-campesinos` también
-                # existe en NetLogo v0, pero en `legacy` se conserva esta inicialización
-                # porque ya quedó validada contra `referencia_v0_5x30.csv` (220/220 KS y
-                # 5/5 indicadores principales) y sobre 2.500 parches sin movimiento (E01)
-                # la fracción dentro de radio 3 de `(0, 0)` se diluye a ~1 %.
+            if self.modo != "v1":
+                # En `legacy` se conserva la inicialización validada contra `referencia_v0_5x30.csv`
+                # (220/220 KS y 5/5 indicadores principales), y en `v2` no se replica el artefacto
+                # del origen `(0, 0)` de NetLogo porque la vecindad inicial debe ser simétrica.
                 for idx, camp in enumerate(self.campesinos):
                     indices = np.flatnonzero(adentro[idx])
                     camp.vecinos = [self.campesinos[j] for j in indices]
@@ -488,9 +513,16 @@ class ModeloCoca(mesa.Model):
                     camp.vecinos = vecinos_k
                     camp._epoca_vecinos = self.epoca_campesinos
 
+        if self.modo == "v2":
+            for camp in self.campesinos:
+                camp.calcular_grievance_y_riesgo(u_hcl=0.5, u_rama=0.8)
+
         for _ in range(p.num_policias):
             x, y, f, c, _ = self._posicion_inicial()
-            self.policias.append(Policia(model=self, xcor=x, ycor=y, fila=f, columna=c))
+            heading_pol = int(self.rng.integers(0, 360)) if self.modo == "v2" else 0
+            self.policias.append(
+                Policia(model=self, xcor=x, ycor=y, fila=f, columna=c, heading=heading_pol)
+            )
 
         for _ in range(p.num_armados):
             x, y, f, c, _ = self._posicion_inicial()
@@ -530,6 +562,57 @@ class ModeloCoca(mesa.Model):
         armado.remove()
         self.policias.append(Policia(model=self, xcor=x, ycor=y, fila=f, columna=c))
 
+    def _desmovilizar_armado_v2(self, armado: Armado) -> None:
+        """Retira al combatiente y solo reincorpora una fracción `tasa_reincorporacion_policia`."""
+        x, y, f, c = armado.xcor, armado.ycor, armado.fila, armado.columna
+        self.armados.remove(armado)
+        armado.remove()
+        if float(self.rng.random()) < self.params_efectivos.tasa_reincorporacion_policia:
+            heading = int(self.rng.integers(0, 360))
+            self.policias.append(
+                Policia(model=self, xcor=x, ycor=y, fila=f, columna=c, heading=heading)
+            )
+
+    def _actualizar_stocks_y_regimen_v2(self) -> None:
+        """Actualiza stocks según presencia de cultivadores y régimen legal/ilícito por parche."""
+        forma = self.rejilla.forma
+        conteo_ilic = np.zeros(forma, dtype=np.int32)
+        conteo_leg = np.zeros(forma, dtype=np.int32)
+        conteo_cacao = np.zeros(forma, dtype=np.int32)
+        for camp in self.campesinos:
+            if camp.estado == "coca_ilicita":
+                conteo_ilic[camp.fila, camp.columna] += 1
+            elif camp.estado == "coca_legal":
+                conteo_leg[camp.fila, camp.columna] += 1
+            else:
+                conteo_cacao[camp.fila, camp.columna] += 1
+
+        conteo_coca = conteo_ilic + conteo_leg
+        p = self.params_efectivos
+        paso_stocks_v2(
+            self.entorno,
+            conteo_coca=conteo_coca,
+            conteo_cacao=conteo_cacao,
+            tasa_crecimiento=p.tasa_crecimiento,
+            tasa_abandono_coca=p.tasa_abandono_coca,
+        )
+
+        # ERR-03: la fracción legal de la coca de un parche depende de los cultivadores activos
+        self.fraccion_coca_legal_parche[~self.entorno.legalizado] = 0.0
+        activos_en_leg = self.entorno.legalizado & (conteo_coca > 0)
+        if np.any(activos_en_leg):
+            proporcion_leg = conteo_leg[activos_en_leg] / conteo_coca[activos_en_leg]
+            self.fraccion_coca_legal_parche[activos_en_leg] = (
+                0.5 * self.fraccion_coca_legal_parche[activos_en_leg] + 0.5 * proporcion_leg
+            )
+        # Si en un parche legalizado solo quedan cultivadores de cacao reconvirtiendo la parcela,
+        # el remanente en transición avanza gradualmente hacia régimen legal mientras se agota.
+        reconversion_en_leg = self.entorno.legalizado & (conteo_coca == 0) & (conteo_cacao > 0)
+        if np.any(reconversion_en_leg):
+            self.fraccion_coca_legal_parche[reconversion_en_leg] = np.minimum(
+                1.0, self.fraccion_coca_legal_parche[reconversion_en_leg] + 0.25
+            )
+
     # ------------------------------------------------------------------
     # Ciclo principal (`go`) y métricas
     # ------------------------------------------------------------------
@@ -539,13 +622,25 @@ class ModeloCoca(mesa.Model):
         stock = self.entorno.stock_coca[dentro]
         leg = self.entorno.legalizado[dentro]
 
-        self.coca_ilicita = float(np.sum((stock > 0.7) & (~leg)))
-        self.coca_legal = float(np.sum((stock > 0.7) & leg))
-        if self.modo == "legacy":
-            # E19: en v0 `go` sobrescribe `total_coca_area` con la suma de stocks
-            self.coca_total = float(np.sum(stock))
-        else:
+        if self.modo == "v2":
+            con_coca = dentro & (self.entorno.stock_coca > 0.7)
+            f_leg = np.where(self.entorno.legalizado, self.fraccion_coca_legal_parche, 0.0)
+            self.parcelas_legales = float(np.sum(f_leg[con_coca]))
+            self.parcelas_ilicitas = float(np.sum(1.0 - f_leg[con_coca]))
+            factor_ha = float(self.params_efectivos.ha_por_parcela)
+            self.coca_ilicita = self.parcelas_ilicitas * factor_ha
+            self.coca_legal = self.parcelas_legales * factor_ha
             self.coca_total = self.coca_ilicita + self.coca_legal
+        else:
+            self.parcelas_ilicitas = float(np.sum((stock > 0.7) & (~leg)))
+            self.parcelas_legales = float(np.sum((stock > 0.7) & leg))
+            self.coca_ilicita = self.parcelas_ilicitas
+            self.coca_legal = self.parcelas_legales
+            if self.modo == "legacy":
+                # E19: en v0 `go` sobrescribe `total_coca_area` con la suma de stocks
+                self.coca_total = float(np.sum(stock))
+            else:
+                self.coca_total = self.coca_ilicita + self.coca_legal
 
         n_camp = len(self.campesinos)
         if n_camp > 0:
@@ -578,10 +673,10 @@ class ModeloCoca(mesa.Model):
             self.running = False
             return
 
-        # 1. Decaimiento base de violencia con ruido gaussiano
-        paso_violencia_base(self.entorno, p.violencia_sd, self.rng)
+        # 1. Decaimiento base de violencia con ruido gaussiano (y de presencia ilícita en v2)
+        paso_violencia_base(self.entorno, p.violencia_sd, self.rng, modo=self.modo)
 
-        # 3. Activación de legalización (tick 24) y eventos diferidos (tick 100 en v1)
+        # 3. Activación de legalización (tick 24) y eventos diferidos (tick 100 en v1/v2)
         if self.ticks == p.inicio_legalizacion and p.escenario != "base":
             self.legalizacion = True
             self.cumplimiento_actual = activar_legalizacion(
@@ -594,8 +689,9 @@ class ModeloCoca(mesa.Model):
             self.pago_subsidios_atrasados = True
         self.subsidios_agente_tick = self._base_subsidios_escalada * self.cumplimiento_actual
 
-        # 4. Crecimiento logístico de stocks (más 2 decaimientos extra de violencia en legacy, E07)
-        paso_crecimiento_logistico(self.entorno, p.tasa_crecimiento, self.modo)
+        # 4. Crecimiento exógeno de stocks en legacy y v1 (en v2 ocurre acoplado a los agentes)
+        if self.modo != "v2":
+            paso_crecimiento_logistico(self.entorno, p.tasa_crecimiento, self.modo)
 
         if self.gestor_coaliciones is not None:
             self.gestor_coaliciones.formar_coaliciones(self)
@@ -613,13 +709,17 @@ class ModeloCoca(mesa.Model):
             # ERR-06: suma una única vez por tick fuera del bucle
             self.transiciones_acum += self.transiciones_tick
 
+        if self.modo == "v2":
+            # ERR-04 y ERR-03: evolución de stocks y régimen legal según decisiones efectivas
+            self._actualizar_stocks_y_regimen_v2()
+
         # 6. Movimiento y difusión de armados en radio 2
         orden_a1 = self._orden_aleatorio(self.armados)
         giros_a1 = self.rng.integers(0, 360, size=len(orden_a1)).tolist()
         for arm, giro in zip(orden_a1, giros_a1):
             arm.mover_y_difundir(giro=giro)
 
-        # 7. Segunda ronda de campesinos (solo en legacy, E07; eliminada en v1, ERR-05)
+        # 7. Segunda ronda de campesinos (solo en legacy, E07; eliminada en v1/v2, ERR-05)
         if self.modo == "legacy":
             orden_c2 = self._orden_aleatorio(self.campesinos)
             sorteos_c2 = self.rng.random((len(orden_c2), 4)).tolist()
@@ -636,26 +736,46 @@ class ModeloCoca(mesa.Model):
         for camp, u_ch in zip(orden_c3, sorteos_choque):
             camp.recibir_choque_violencia(u_choque=u_ch)
 
-        # 10. Erradicación policial y suma de subsidios cooperativos
+        # 10. Patrullaje (`v2`), erradicación policial y suma de subsidios cooperativos
         self.erradicaciones_tick = 0
-        for pol in self._orden_aleatorio(self.policias):
+        orden_pol = self._orden_aleatorio(self.policias)
+        if self.modo == "v2" and orden_pol:
+            giros_pol = self.rng.integers(0, 360, size=len(orden_pol)).tolist()
+            for pol, giro in zip(orden_pol, giros_pol):
+                pol.patrullar(giro=giro)
+        for pol in orden_pol:
             if pol.erradicar():
                 self.erradicaciones_tick += 1
         self.subsidios_tick = float(
             sum(c.subsidios for c in self.campesinos if c.estado in ("cacao", "coca_legal"))
         )
 
+        # 10b. En v2: desembolso retroactivo (tick 100 de total-realista) y evolución de confianza
+        if self.modo == "v2":
+            for camp in self.campesinos:
+                bono_retro = 0.0
+                if pago_atrasado and camp.subsidios_atrasados_acum > 0.0:
+                    camp.riqueza += camp.subsidios_atrasados_acum * p.escala
+                    bono_retro = 0.12 * min(1.0, camp.subsidios_atrasados_acum / 20_000.0)
+                    camp.subsidios_atrasados_acum = 0.0
+                camp.actualizar_confianza_institucional(bono_retroactivo=bono_retro)
+
         # 11–12. Actualización de indicadores (y suma de stocks en legacy, E19)
         self.actualizar_indicadores()
 
         # 13. Desmovilización de grupos armados (actualiza `armados_activos` antes de `tick`)
         if self.legalizacion:
-            coca_ilicita_actual = int(self.coca_ilicita)
+            coca_ilicita_actual = (
+                self.parcelas_ilicitas if self.modo == "v2" else int(self.coca_ilicita)
+            )
             orden_a2 = self._orden_aleatorio(self.armados)
             sorteos_desmov = self.rng.random(len(orden_a2)).tolist()
             for arm, u_d in zip(orden_a2, sorteos_desmov):
                 if arm.intentar_desmovilizar(coca_ilicita_actual, u_desmov=u_d):
-                    self._convertir_armado_en_policia(arm)
+                    if self.modo == "v2":
+                        self._desmovilizar_armado_v2(arm)
+                    else:
+                        self._convertir_armado_en_policia(arm)
         self.armados_activos = len(self.armados)
 
         # 14. Avance del reloj (`tick`)
