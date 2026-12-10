@@ -20,9 +20,32 @@ Se abre en http://localhost:8501.
 
 ## Parámetros
 
-Versión del modelo (v1 o legacy), escenario, número de corridas y semilla inicial, legitimidad, cumplimiento, probabilidad de erradicación, mes de inicio de la legalización, meses a simular, mecanismo de coaliciones (ninguno, réplica de NetLogo o Shapley) y los supuestos α₂, α₁₀ y β de v(S).
+Versión del modelo (v2, v1 o legacy), escenario, número de corridas y semilla inicial, legitimidad, cumplimiento, probabilidad de erradicación, mes de inicio de la legalización, meses a simular, mecanismo de coaliciones (según la versión, ninguno, réplica de NetLogo o Shapley) y los supuestos α₂, α₁₀ y β de v(S).
 
 Los parámetros se aplican con el botón **Simular**. Los resultados quedan en caché: repetir una configuración ya corrida es inmediato.
+
+## Publicación en Streamlit Community Cloud
+
+La app se publica desde la rama `main`; cada cambio que entra a `main` la actualiza sola.
+
+1. Entrar a https://share.streamlit.io con la cuenta de GitHub dueña del repositorio y autorizar el acceso.
+2. **Create app** › **Deploy a public app from GitHub**: repositorio `chrisgzon/modelo-legalizacion-coca`, rama `main`, archivo principal `app/app.py`.
+3. En **Advanced settings**, elegir **Python 3.12**.
+4. **Deploy**. La primera instalación tarda unos minutos.
+
+Cómo está preparada:
+
+- `app/requirements.txt` tiene solo lo que la app importa. Streamlit Cloud lo usa en lugar de `pyproject.toml`. El paquete `coca_abm` se carga desde `src/` (ver el inicio de `app.py`), así que no se instalan geopandas, rasterio ni SALib.
+- `app/precalculado/` trae ya corridos los 5 escenarios × 5 semillas (1000–1004) con la configuración inicial de cada versión. Lo que el visitante ve al abrir sale de ahí al instante; cualquier otra configuración se calcula en el momento.
+- El número de procesos en paralelo sale del límite de CPU del contenedor (`procesos_disponibles` en `tablero.py`). Se puede fijar con el secreto o variable de entorno `COCA_PROCESOS`.
+
+Si cambia el comportamiento del modelo, hay que regenerar los resultados guardados:
+
+```bash
+python scripts/precalcular_app.py
+```
+
+La prueba `test_precalculados_coinciden_con_el_modelo` falla si quedaron desactualizados.
 
 ## Organización
 

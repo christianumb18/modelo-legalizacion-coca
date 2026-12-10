@@ -3,15 +3,22 @@
 Uso local:  streamlit run app/app.py
 """
 
-import os
+import sys
 import textwrap
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+# En Streamlit Community Cloud el paquete no se instala con pip (sus dependencias de SIG no
+# hacen falta aquí): se importa desde src/, que también ubica los datos del repositorio.
+RAIZ = Path(__file__).resolve().parents[1]
+if str(RAIZ / "src") not in sys.path:
+    sys.path.insert(0, str(RAIZ / "src"))
 
 from coca_abm import ESCENARIOS, Parametros
 from coca_abm.cooperative import ParametrosShapley
@@ -21,12 +28,18 @@ from coca_abm.tablero import (
     NOMBRES_COALICIONES,
     NOMBRES_ESTADO,
     Configuracion,
+    buscar_lote,
+    cargar_precalculados,
     correr_con_mapas,
     correr_lote,
     formatear,
     indicadores,
+    llave_lote,
+    procesos_disponibles,
     resumen,
 )
+
+CARPETA_PRECALCULADA = RAIZ / "app" / "precalculado"
 
 COLORES_ESCENARIO = {
     "base": "#6b7280",
@@ -42,10 +55,14 @@ VISTAS = ("Simular un escenario", "Comparar escenarios", "Mapa", "Acerca del mod
 # --------------------------------------------------------------------------------------
 # Caché: solo se vuelve a correr el modelo si cambian los parámetros
 # --------------------------------------------------------------------------------------
-PROCESOS = min(os.cpu_count() or 1, 8)
-
-
+PROCESOS = procesos_disponibles()
 MAX_LOTES = 20
+
+
+@st.cache_resource
+def _precalculados() -> dict[str, pd.DataFrame]:
+    """Lotes que vienen corridos en el repositorio (configuración inicial de cada versión)."""
+    return cargar_precalculados(CARPETA_PRECALCULADA)
 
 
 @st.cache_resource
@@ -65,19 +82,20 @@ def mapas(config: Configuracion):
 
 
 def correr(config, escenarios, semillas) -> pd.DataFrame:
+    for fuente in (_precalculados(), _resultados()):
+        if (df := buscar_lote(fuente, config, escenarios, semillas)) is not None:
+            return df
     guardados = _resultados()
-    # Parametros no es inmutable (no sirve como llave); su repr sí es estable.
-    llave = repr((config, tuple(escenarios), tuple(semillas)))
-    if llave not in guardados:
-        barra = st.progress(0.0, text="Preparando la simulación...")
-        guardados[llave] = correr_lote(
-            config, tuple(escenarios), tuple(semillas),
-            progreso=lambda f, texto: barra.progress(f, text=f"Simulando: {texto}"),
-            procesos=PROCESOS)
-        barra.empty()
-        while len(guardados) > MAX_LOTES:
-            guardados.pop(next(iter(guardados)))
-    return guardados[llave].copy()
+    barra = st.progress(0.0, text="Preparando la simulación...")
+    df = correr_lote(
+        config, tuple(escenarios), tuple(semillas),
+        progreso=lambda f, texto: barra.progress(f, text=f"Simulando: {texto}"),
+        procesos=PROCESOS)
+    barra.empty()
+    guardados[llave_lote(config, escenarios, semillas)] = df
+    while len(guardados) > MAX_LOTES:
+        guardados.pop(next(iter(guardados)))
+    return df.copy()
 
 
 # --------------------------------------------------------------------------------------
