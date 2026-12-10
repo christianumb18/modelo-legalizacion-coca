@@ -5,9 +5,11 @@ No depende de Streamlit, para poder probarla con pytest. La interfaz está en `a
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -136,6 +138,80 @@ def correr_lote(
             if progreso:
                 progreso(k / len(tareas), f"{e}, semilla {s}")
     return pd.concat([resultados[t] for t in tareas], ignore_index=True)
+
+
+# --------------------------------------------------------------------------------------
+# Resultados guardados y despliegue
+# --------------------------------------------------------------------------------------
+# Lotes que la app trae ya corridos: configuración por defecto de cada versión, los 5
+# escenarios y las 5 semillas que la app muestra al abrir. En la nube cada corrida tarda
+# varios segundos; así la primera vista carga al instante.
+SEMILLAS_PRECALCULADAS = tuple(range(1000, 1005))
+MODOS_PRECALCULADOS = ("v1", "v2", "legacy")
+
+
+def llave_lote(config: Configuracion, escenarios: Sequence[str], semillas: Sequence[int]) -> str:
+    """Identifica un lote. Escenario y semilla de `params` no cuentan: cada corrida los fija."""
+    normal = replace(config, params=replace(config.params, escenario=ESCENARIOS[0], semilla=0))
+    # Parametros no es inmutable (no sirve como llave de diccionario); su repr sí es estable.
+    return repr((normal, tuple(escenarios), tuple(int(s) for s in semillas)))
+
+
+def buscar_lote(
+    guardados: dict[str, pd.DataFrame],
+    config: Configuracion,
+    escenarios: Sequence[str],
+    semillas: Sequence[int],
+) -> pd.DataFrame | None:
+    """Lote ya corrido, o el subconjunto de uno con todos los escenarios y las mismas semillas."""
+    if (df := guardados.get(llave_lote(config, escenarios, semillas))) is not None:
+        return df.copy()
+    completo = guardados.get(llave_lote(config, ESCENARIOS, semillas))
+    if completo is None or not set(escenarios) <= set(ESCENARIOS):
+        return None
+    partes = [completo[completo["escenario"] == e] for e in escenarios]
+    return pd.concat(partes, ignore_index=True)
+
+
+def configuracion_por_defecto(modo: str) -> Configuracion:
+    """La configuración con la que abre la app (los valores iniciales de la barra lateral)."""
+    return Configuracion(Parametros(), modo=modo)
+
+
+def ruta_precalculado(carpeta: str | Path, modo: str) -> Path:
+    return Path(carpeta) / f"lote_{modo}.csv.gz"
+
+
+def cargar_precalculados(carpeta: str | Path) -> dict[str, pd.DataFrame]:
+    """Lee los lotes guardados por `scripts/precalcular_app.py`; omite los que no existan."""
+    guardados = {}
+    for modo in MODOS_PRECALCULADOS:
+        ruta = ruta_precalculado(carpeta, modo)
+        if ruta.exists():
+            llave = llave_lote(configuracion_por_defecto(modo), ESCENARIOS, SEMILLAS_PRECALCULADAS)
+            guardados[llave] = pd.read_csv(ruta)
+    return guardados
+
+
+def procesos_disponibles(maximo: int = 8) -> int:
+    """Procesos para correr en paralelo sin pedir más CPU de la que el contenedor tiene.
+
+    En la nube `os.cpu_count()` devuelve los núcleos de la máquina, no los asignados. Se usa,
+    en orden: la variable `COCA_PROCESOS`, el límite de CPU del cgroup y los núcleos visibles.
+    """
+    if valor := os.environ.get("COCA_PROCESOS"):
+        return max(1, int(valor))
+    nucleos = os.cpu_count() or 1
+    if hasattr(os, "sched_getaffinity"):
+        nucleos = len(os.sched_getaffinity(0))
+    try:
+        with open("/sys/fs/cgroup/cpu.max", encoding="ascii") as f:
+            cuota, periodo = f.read().split()
+        if cuota != "max":
+            nucleos = min(nucleos, max(1, int(int(cuota) / int(periodo))))
+    except (OSError, ValueError):
+        pass
+    return max(1, min(nucleos, maximo))
 
 
 _SUPERINDICES = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")

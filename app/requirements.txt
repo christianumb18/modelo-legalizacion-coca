@@ -1,0 +1,10 @@
+# Dependencias de la aplicación web para Streamlit Community Cloud.
+# Solo lo que la app importa: el paquete coca_abm se carga desde src/ (ver app.py), sin
+# geopandas, rasterio, SALib ni statsmodels, que solo usan los scripts de análisis.
+streamlit==1.67.0
+plotly==7.1.0
+mesa==3.5.1
+networkx==3.7
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1

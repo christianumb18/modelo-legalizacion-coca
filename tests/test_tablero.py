@@ -1,27 +1,77 @@
 """Pruebas de la lógica de la aplicación web (`coca_abm.tablero`)."""
 
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from coca_abm import Parametros, contrato
+from coca_abm import ESCENARIOS, Parametros, contrato
 from coca_abm.cooperative import GestorCoalicionesShapley
 from coca_abm.tablero import (
     COCA_ILICITA,
     COCA_LEGAL,
     FUERA,
     INDICADORES,
+    MODOS_PRECALCULADOS,
+    SEMILLAS_PRECALCULADAS,
     Configuracion,
+    buscar_lote,
+    cargar_precalculados,
+    configuracion_por_defecto,
     correr_con_mapas,
     correr_lote,
     formatear,
     indicadores,
+    llave_lote,
+    procesos_disponibles,
     resumen,
+    ruta_precalculado,
 )
 
 CORTO = replace(Parametros(), horizonte_ticks=30)
+PRECALCULADO = Path(__file__).resolve().parents[1] / "app" / "precalculado"
+
+
+def test_llave_no_depende_del_escenario_ni_la_semilla_de_params():
+    a = Configuracion(replace(CORTO, escenario="base", semilla=7))
+    b = Configuracion(replace(CORTO, escenario="total-buena", semilla=1000))
+    assert llave_lote(a, ("base",), (1000,)) == llave_lote(b, ("base",), [1000])
+    assert llave_lote(a, ("base",), (1000,)) != llave_lote(a, ("base",), (1001,))
+    assert llave_lote(a, ("base",), (1000,)) != llave_lote(Configuracion(CORTO, modo="v2"),
+                                                           ("base",), (1000,))
+
+
+def test_buscar_lote_toma_escenarios_de_un_lote_completo():
+    config = Configuracion(CORTO)
+    completo = pd.DataFrame({"escenario": list(ESCENARIOS) * 2, "tick": [0] * 5 + [1] * 5})
+    guardados = {llave_lote(config, ESCENARIOS, (1000,)): completo}
+    parcial = buscar_lote(guardados, config, ("total-buena", "base"), (1000,))
+    assert list(parcial["escenario"]) == ["total-buena", "total-buena", "base", "base"]
+    assert buscar_lote(guardados, config, ("base",), (1001,)) is None
+    assert buscar_lote({}, config, ("base",), (1000,)) is None
+
+
+def test_procesos_disponibles(monkeypatch):
+    monkeypatch.setenv("COCA_PROCESOS", "3")
+    assert procesos_disponibles() == 3
+    monkeypatch.delenv("COCA_PROCESOS")
+    assert 1 <= procesos_disponibles(maximo=4) <= 4
+
+
+@pytest.mark.parametrize("modo", MODOS_PRECALCULADOS)
+def test_precalculados_coinciden_con_el_modelo(modo):
+    # Si falla, el modelo cambió: volver a correr scripts/precalcular_app.py.
+    if not ruta_precalculado(PRECALCULADO, modo).exists():
+        pytest.skip(f"Sin lote precalculado para {modo}")
+    config = configuracion_por_defecto(modo)
+    lote = buscar_lote(cargar_precalculados(PRECALCULADO), config, ("total-realista",),
+                       SEMILLAS_PRECALCULADAS)
+    semilla = SEMILLAS_PRECALCULADAS[0]
+    guardado = lote[lote["semilla"] == semilla].reset_index(drop=True)
+    nuevo = correr_lote(config, ("total-realista",), (semilla,))
+    pd.testing.assert_frame_equal(guardado, nuevo, check_dtype=False, rtol=1e-9)
 
 
 def test_indicadores_son_columnas_del_contrato():
