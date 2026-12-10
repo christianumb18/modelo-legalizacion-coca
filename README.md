@@ -2,6 +2,8 @@
 
 Migración a Python, validación y análisis de datos de un modelo de simulación basada en agentes (ABM + teoría de juegos cooperativos + Q-learning) sobre la legalización regulada de la coca en Colombia. Incluye una aplicación web para ejecutar y comparar escenarios.
 
+**Aplicación publicada:** https://modelo-legalizacion-coca-colombia.streamlit.app/
+
 Práctica Empresarial II, Programa de Ingeniería de Software, Universidad Manuela Beltrán, 2026.
 
 ## Estado
@@ -13,10 +15,11 @@ Práctica Empresarial II, Programa de Ingeniería de Software, Universidad Manue
 | Datos de referencia | Listos: v0 (150 corridas) y v1 (250 corridas) en `data/referencia/` |
 | Registro de cambios | En curso: `docs/REGISTRO_DE_CAMBIOS.md` |
 | Documento ODD | Listo: `docs/ODD.md` |
-| Modelo en Python (Mesa) | Listo en modos `legacy` (validado contra v0) y `v1`: `src/coca_abm/` |
+| Modelo en Python (Mesa) | Listo en modos `legacy` (validado contra v0), `v1` (paridad con NetLogo v1) y `v2`: `src/coca_abm/` |
 | Juego cooperativo (coaliciones, Shapley) | Listo: `src/coca_abm/cooperative.py` |
-| Mejoras estructurales (v2) | En curso |
-| Aplicación web | Pendiente: `app/` |
+| Mejoras estructurales (v2) | Listo: C27–C31, comparación en `docs/comparacion_v1_v2.md` |
+| Análisis en lote y sensibilidad de Morris | Listo: `docs/analisis_sensibilidad_v2.md` (C32) |
+| Aplicación web | Publicada en Streamlit Community Cloud: https://modelo-legalizacion-coca-colombia.streamlit.app/ (código en `app/`) |
 
 ## Estructura
 
@@ -37,7 +40,7 @@ scripts/            Utilidades (descarga del shapefile, etc.)
 Requisitos: Python 3.12 o superior, Git y, para el modelo original, NetLogo 6.4.0.
 
 ```bash
-git clone <url-del-repositorio>
+git clone https://github.com/christianumb18/modelo-legalizacion-coca.git
 cd modelo-legalizacion-coca
 python -m venv .venv
 # Windows: .venv\Scripts\activate    Linux/macOS: source .venv/bin/activate
@@ -54,7 +57,7 @@ El shapefile de GADM no se sube al repositorio porque su licencia no permite red
 | --- | --- | --- |
 | v0 | El código entregado en la tesis, con los cambios mínimos para compilar, correr los cinco escenarios y ser reproducible. Conserva a propósito los errores de lógica del original | `netlogo/...v0.nlogo` y Python `modo="legacy"` |
 | v1 | v0 con las correcciones de cableado acordadas en `docs/CONTRATO_INTERFAZ.md` | `netlogo/...v1.nlogo` y Python `modo="v1"` |
-| v2 | Mejoras estructurales del modelo | Solo en Python (en curso) |
+| v2 | Mejoras estructurales: decisión libre en zonas legalizadas, confianza dinámica, stocks según las decisiones, Q-learning individual, escalas monetarias y coaliciones con Shapley | Solo en Python, `modo="v2"` |
 
 Cada cambio y cada error está documentado en `docs/REGISTRO_DE_CAMBIOS.md`. La guía para correr NetLogo está en `docs/GUIA_EJECUCION_NETLOGO.md`.
 
