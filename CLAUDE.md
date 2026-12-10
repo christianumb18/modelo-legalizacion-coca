@@ -29,7 +29,7 @@ Restricción: **10 semanas (14 oct – 22 dic 2026), máximo 15 h/semana por per
 
 | Integrante | Objetivos específicos |
 | --- | --- |
-| I1: Christian Garzón (GitHub `chrisgzon`) | (1) Reconstruir el modelo NetLogo ejecutable a partir del código. **Hecho.** (2) Módulo de juego cooperativo en Python: coaliciones de hasta 5 campesinos, función característica v(S) y reparto por valor de Shapley, verificado con ≥ 5 casos de prueba. (3) Aplicación web desplegada: ≥ 5 parámetros configurables, cualquiera de los 5 escenarios, ≥ 4 indicadores en tablero comparativo, URL pública. También lidera el entorno espacial y el repositorio. |
+| I1: Christian Garzón (GitHub `chrisgzon` y `christianumb18`, dueña del repositorio) | (1) Reconstruir el modelo NetLogo ejecutable a partir del código. **Hecho.** (2) Módulo de juego cooperativo en Python: coaliciones de hasta 5 campesinos, función característica v(S) y reparto por valor de Shapley, verificado con ≥ 5 casos de prueba. (3) Aplicación web desplegada: ≥ 5 parámetros configurables, cualquiera de los 5 escenarios, ≥ 4 indicadores en tablero comparativo, URL pública. También lidera el entorno espacial y el repositorio. |
 | I2: Juan Camilo López (GitHub `jcamilolopez`) | Documento ODD y datos de referencia; réplica en Python de agentes, reglas y escenarios, con validación estadística (Kolmogorov-Smirnov, α = 0,05, ≥ 3 de 5 indicadores); corrección de errores; análisis de ≥ 50 corridas y sensibilidad Morris con SALib (≥ 4 parámetros, media e IC 95 %). |
 
 ## Cronograma (5 sprints de 2 semanas)
@@ -38,9 +38,9 @@ Restricción: **10 semanas (14 oct – 22 dic 2026), máximo 15 h/semana por per
 | --- | --- | --- | --- |
 | 1 | S1–S2 (14–27 oct) | Revisión del modelo y ODD (ambos); reconstrucción NetLogo (I1); corridas de referencia y análisis exploratorio (I2); repositorio (I1); pre-informe | **Hecho** (ODD completo, auditoría de 150 corridas, contrato de interfaz y errata integrados). |
 | 2 | S3–S4 (28 oct–10 nov) | Entorno espacial con rasterización de departamentos (I1, S3–S4); agentes, reglas y escenarios (I2); validación vs. NetLogo (I2, S4–S5) | **Hecho**: `environment.py` (PR #2), modelo Python legacy y v1 validado contra v0 (PR #5), NetLogo v1 y su lote de 250 corridas (PR #6). Paridad formal v1 en el PR #8. |
-| 3 | S5–S6 (11–24 nov) | Corrección de errores (I2); módulo de coaliciones, v(S) y Shapley (I1); pruebas unitarias (ambos) | En curso. Coaliciones, v(S) y Shapley **hechos** (`cooperative.py`, PR #7). Corrección de errores estructurales (v2) pendiente (I2). |
-| 4 | S7–S8 (25 nov–8 dic) | Diseño experimental y corridas en lote, sensibilidad Morris (I2); aplicación web (I1) | |
-| 5 | S9–S10 (9–22 dic) | Despliegue de la app (I1); informe técnico final, manual de usuario y video (ambos) | |
+| 3 | S5–S6 (11–24 nov) | Corrección de errores (I2); módulo de coaliciones, v(S) y Shapley (I1); pruebas unitarias (ambos) | **Hecho**: coaliciones, v(S) y Shapley (`cooperative.py`, PR #7); modelo v2 con las correcciones estructurales C27–C31 (PR #11). |
+| 4 | S7–S8 (25 nov–8 dic) | Diseño experimental y corridas en lote, sensibilidad Morris (I2); aplicación web (I1) | **Hecho**: app con legacy, v1 y v2 (PR #10, #12); lote de 50 corridas, Morris con 7 parámetros y barridos (PR #13, C32). |
+| 5 | S9–S10 (9–22 dic) | Despliegue de la app (I1); informe técnico final, manual de usuario y video (ambos) | En curso. App publicada en https://modelo-legalizacion-coca-colombia.streamlit.app/ (PR #14). Faltan informe final, manual y video. |
 
 Fuera de alcance: aprendizaje por refuerzo del agente Estado, calibración con las encuestas de la tesis (no disponibles) y app móvil.
 
@@ -67,8 +67,14 @@ src/coca_abm/environment.py                   Entorno espacial NumPy (modos lega
 src/coca_abm/economy.py, learning.py,         Reglas económicas, aprendizaje, escenarios, agentes (campesino,
   scenarios.py, agents/, model.py               policía, armado) y orquestador ModeloCoca (modos legacy y v1)
 src/coca_abm/cooperative.py                   Teoría de juegos (Shapley, núcleo) y gestores de coaliciones (réplica NetLogo y Shapley v2)
+src/coca_abm/tablero.py                       Lógica de la app (lotes en paralelo, IC 95 %, mapas, resultados precalculados)
+src/coca_abm/analisis.py                      Lote v2, Morris con SALib y barridos de política (C32)
+app/app.py, app/requirements.txt             Aplicación Streamlit y sus dependencias para Community Cloud
+app/precalculado/                             Lotes iniciales de v1, v2 y legacy (scripts/precalcular_app.py)
+docs/comparacion_v1_v2.md                     Comparación cuantitativa v1 frente a v2
+docs/analisis_sensibilidad_v2.md, figuras/   Análisis en lote, Morris y barridos con sus 4 gráficas
 scripts/                                      Descarga del shapefile, exportación de la rejilla, lote NetLogo v1, auditoría y validación
-tests/                                        172 pruebas automatizadas
+tests/                                        249 pruebas automatizadas
 pyproject.toml                                Python >= 3.12; mesa>=3.5,<4, networkx, numpy, pandas, scipy, geopandas, rasterio, SALib, statsmodels, matplotlib; extras [app] y [dev]
 ```
 
@@ -119,13 +125,15 @@ Resultados de referencia de v0 al tick 120 (30 semillas): base y parcial ≈ 2.5
 
 Resultados de NetLogo v1 al tick 120 (50 semillas): base 636 parcelas ilícitas y 17,7 % de cooperación; parcial 600 ilícitas + 36 legales y 22,7 %; totales 636 legales, 100 % y 37,5 armados; total-realista se separa de total-buena hasta el tick 99. La legitimidad sigue en 0,30 (E02).
 
+Resultados de Python v2 al tick 120 (10 semillas, `docs/comparacion_v1_v2.md`): base 281.182 ha ilícitas y 14,9 % de cooperación; parcial 281.011 ha; total-mala 70.460 ha ilícitas, 76,8 % y legitimidad 0,16; total-realista 51.833 ha, 82,9 % y 0,62; total-buena 47.656 ha, 84,5 % y 0,68. Los escenarios totales ya se separan por el cumplimiento y las coaliciones con Shapley (≈ 4,8 miembros) solo aparecen en total-buena y total-realista. En Morris, el cumplimiento domina legitimidad y desmovilización; α y β de v(S) son los de menor influencia.
+
 ## Decisiones técnicas
 
 - **Arquitectura:** el entorno va en matrices NumPy (una por variable de parche) y los agentes son objetos Mesa. Módulos en `src/coca_abm/`: `environment.py`, `agents/`, `economy.py`, `cooperative.py`, `learning.py`, `scenarios.py`, `model.py`.
 - **Fidelidad:** el desarrollo debe ser lo más fiel posible al NetLogo; la tesis sirve como insumo de detalle. Las mejoras van en v2 y cada una con su fila en el registro.
 - **Entorno espacial:** los departamentos salen de `data/referencia/departamentos_netlogo_50x50.csv`, exportado de NetLogo (`scripts/exportar_rejilla_netlogo.py`), para que NetLogo y Python compartan exactamente el mismo territorio. `gis:set-world-envelope` conserva la proporción de aspecto: sobre la extensión del shapefile (-81,84..-66,84 de longitud, -4,23..15,91 de latitud) la envolvente efectiva va de -84,41 a -64,27 de longitud. La rasterización propia (`rasterizar_departamentos`) no reproduce `gis:apply-coverage` celda por celda. Fuera de Colombia, valor nulo explícito (corrige E16).
 - **Juego cooperativo (`cooperative.py`):** Shapley exacto por permutaciones (≤ 5 miembros = 120 órdenes) y núcleo con `scipy.optimize.linprog`. `GestorCoalicionesNetLogo` replica `formar-coaliciones` (C24); `GestorCoalicionesShapley` (v2, C25) usa la v(S) de la tesis Σ[PL·qᵢ − cᵢ + α₁₀X₁₀ᵢ + α₂X₂ᵢ] + B(S) − E(S) leída sobre las variables del modelo, con α₂ = α₁₀ = β = 0,1 como supuestos. Las coaliciones solo se forman si la legitimidad supera 0,5 (en v1 el deslizador tiene efecto). Caso de prueba conocido: v(A)=4, v(B)=3, v(C)=2, v(AB)=10, v(AC)=8, v(BC)=7, v(ABC)=15 → Shapley A=6,1667, B=5,1667, C=3,6667.
-- **App web:** Streamlit + Plotly, desplegada en Streamlit Community Cloud (gratis). Un gráfico por indicador (la riqueza aplasta la escala de los demás).
+- **App web:** Streamlit + Plotly, publicada en Streamlit Community Cloud (https://modelo-legalizacion-coca-colombia.streamlit.app/) desde `main` de `christianumb18/modelo-legalizacion-coca`; se actualiza sola con cada cambio en `main`. Un gráfico por indicador (la riqueza aplasta la escala de los demás). Solo instala `app/requirements.txt` e importa `coca_abm` desde `src/`. Si cambia el modelo, correr `scripts/precalcular_app.py` (la prueba `test_precalculados_coinciden_con_el_modelo` avisa).
 - **Reproducibilidad:** `numpy.random.Generator` con semilla por corrida.
 
 ## Forma de trabajo

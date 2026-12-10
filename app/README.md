@@ -2,6 +2,8 @@
 
 Tablero en Streamlit para configurar el modelo, correr los escenarios y compararlos.
 
+Publicada en https://modelo-legalizacion-coca-colombia.streamlit.app/
+
 ## Correr en local
 
 ```bash
@@ -28,8 +30,8 @@ Los parámetros se aplican con el botón **Simular**. Los resultados quedan en c
 
 La app se publica desde la rama `main`; cada cambio que entra a `main` la actualiza sola.
 
-1. Entrar a https://share.streamlit.io con la cuenta de GitHub dueña del repositorio y autorizar el acceso.
-2. **Create app** › **Deploy a public app from GitHub**: repositorio `chrisgzon/modelo-legalizacion-coca`, rama `main`, archivo principal `app/app.py`.
+1. Entrar a https://share.streamlit.io con la cuenta de GitHub dueña del repositorio (`christianumb18`) y autorizar el acceso. Streamlit exige permisos de administrador, y en un repositorio personal solo los tiene el dueño.
+2. **Create app** › **Deploy a public app from GitHub**: repositorio `christianumb18/modelo-legalizacion-coca`, rama `main`, archivo principal `app/app.py`.
 3. En **Advanced settings**, elegir **Python 3.12**.
 4. **Deploy**. La primera instalación tarda unos minutos.
 
