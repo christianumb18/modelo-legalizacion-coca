@@ -38,6 +38,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 RAIZ = Path(__file__).resolve().parents[1]
 if str(RAIZ / "src") not in sys.path:
@@ -463,6 +464,7 @@ def generar_reporte_markdown(
     n_sem_lote = int(r120.loc[("base", "coca_ilicita"), "n"])
     n_corridas_lote = 5 * n_sem_lote
     n_eval_morris = len(df_morris_muestras)
+    n_trayectorias_morris = n_eval_morris // (df_morris_indices["parametro"].nunique() + 1)
     n_sem_barr = int(df_barridos["n"].iloc[0])
     n_corridas_barr = (
         len(VALORES_BARRIDO_CUMPLIMIENTO) + 2 * len(VALORES_BARRIDO_ERRADICACION)
@@ -649,6 +651,25 @@ def generar_reporte_markdown(
     alfa_coca = m99[
         (m99["indicador"] == "coca_ilicita") & (m99["parametro"] == "alfa_coop")
     ].iloc[0]
+    # Con pocas trayectorias los IC de μ* se traslapan: el orden entre los primeros no es estricto.
+    top3_coca = m99[m99["indicador"] == "coca_ilicita"].sort_values("rango_importancia").head(3)
+    primero, tercero = top3_coca.iloc[0], top3_coca.iloc[-1]
+    traslape_top3 = (primero["mu_star"] - primero["mu_star_conf"]) <= (
+        tercero["mu_star"] + tercero["mu_star_conf"]
+    )
+    nombres_top3 = ", ".join(f"`{p}`" for p in top3_coca["parametro"])
+    if traslape_top3:
+        lectura_coca = (
+            f"en `coca_ilicita` el grupo más influyente lo forman {nombres_top3} "
+            f"($\\mu^*$ entre {_num(tercero['mu_star'], 0)} y {_num(primero['mu_star'], 0)} ha); "
+            "sus intervalos de confianza se traslapan, así que con "
+            f"{n_trayectorias_morris} trayectorias no se establece un orden estricto entre ellos"
+        )
+    else:
+        lectura_coca = (
+            f"`{top_coca['parametro']}` lidera la sensibilidad de `coca_ilicita` "
+            f"($\\mu^* = {_num(top_coca['mu_star'], 0)}$ ha, $\\mu = {top_coca['mu']:+.0f}$ ha)"
+        )
 
     lineas.extend(
         [
@@ -656,10 +677,13 @@ def generar_reporte_markdown(
             "### 3.4 Interpretación de la sensibilidad global y robustez de los supuestos `C25`",
             "",
             (
-                f"- **Palanca dominante en área ilícita y legitimidad:** `{top_coca['parametro']}` "
-                f"lidera la sensibilidad de `coca_ilicita` ($\\mu^* = {_num(top_coca['mu_star'], 0)}$ ha, "
-                f"$\\mu = {top_coca['mu']:+.0f}$ ha) y `{top_leg['parametro']}` domina "
+                f"- **Parámetros más influyentes:** {lectura_coca}. `{top_leg['parametro']}` domina "
                 f"`legitimidad_prom` ($\\mu^* = {top_leg['mu_star']:.3f}$, "
+                f"$\\mu = {top_leg['mu']:+.3f}$) y es también el parámetro más influyente en "
+                f"`armados_activos` ($\\mu^* = {top_arm['mu_star']:.1f}$)."
+                if top_leg["parametro"] == top_arm["parametro"]
+                else f"- **Parámetros más influyentes:** {lectura_coca}. `{top_leg['parametro']}` "
+                f"domina `legitimidad_prom` ($\\mu^* = {top_leg['mu_star']:.3f}$, "
                 f"$\\mu = {top_leg['mu']:+.3f}$). En `armados_activos` el parámetro más influyente "
                 f"es `{top_arm['parametro']}` ($\\mu^* = {top_arm['mu_star']:.1f}$)."
             ),
@@ -674,9 +698,10 @@ def generar_reporte_markdown(
                 f"`alfa_coop` ($\\mu^* = {_num(alfa_coca['mu_star'], 0)}$ ha, rango "
                 f"{int(alfa_coca['rango_importancia'])}) y `beta` "
                 f"($\\mu^* = {_num(beta_coca['mu_star'], 0)}$ ha, rango "
-                f"{int(beta_coca['rango_importancia'])}) tienen una influencia secundaria frente al "
-                "cumplimiento estatal, lo que muestra que la jerarquía de escenarios de `v2` es "
-                "robusta ante variaciones amplias de los pesos cooperativos asumidos en `C25`."
+                f"{int(beta_coca['rango_importancia'])}) están entre los parámetros de menor "
+                "influencia y sus intervalos incluyen valores cercanos a cero. Esto indica que la "
+                "jerarquía de escenarios de `v2` no depende de los pesos cooperativos asumidos en "
+                "`C25` dentro de los rangos evaluados."
             ),
             "",
             "## 4. Barridos univariados de política (`ERR-11`)",
@@ -741,16 +766,18 @@ def generar_reporte_markdown(
             "## 5. Conclusiones analíticas",
             "",
             (
-                "1. **Complementariedad entre cumplimiento estatal y fiscalización dentro de zonas "
-                "reguladas:** en `base` (sin legalización ni subsidios), subir `prob_erradicacion` "
-                "de `0,00` a `0,20` apenas reduce `coca_ilicita` en `7,6 %` (de `286 263` a "
-                "`264 638` ha) mientras erosiona la legitimidad institucional en `15,6 %` (de "
-                "`0,195` a `0,164`) y mantiene intactos los `500` actores armados. En contraste, "
-                "dentro de `total-realista` (con mercado legal y transferencias activas), "
-                "`cumplimiento` lidera la construcción de legitimidad, desmovilización y "
-                "coaliciones cooperativas, y al combinarse con fiscalización sobre desvíos "
-                "ilícitos (`prob_erradicacion` = `0,20`) la coca ilícita cae hasta `26 912` ha "
-                "(−90,4 % frente a `base`) con legitimidad en aumento (`0,636`)."
+                "1. **La legalización con cumplimiento pesa más que la erradicación:** en todos los "
+                "niveles de `prob_erradicacion` evaluados (`0,00`–`0,20`), `total-realista` mantiene "
+                "mucha menos coca ilícita que `base` (entre `26 912` y `100 793` ha frente a "
+                "`264 638`–`287 170` ha) y una legitimidad mucho mayor (`0,591`–`0,636` frente a "
+                "`0,164`–`0,195`). Dentro de cada escenario, en cambio, el efecto de subir la "
+                "erradicación sobre la coca ilícita no es estadísticamente distinguible con "
+                f"`{n_sem_barr}` semillas por nivel (por ejemplo, `26 912 ± 91 942` ha en "
+                "`total-realista` y `264 638 ± 44 072` ha en `base` con `0,20`). Lo que sí es "
+                "claro es que en `base` la erradicación erosiona la legitimidad (de `0,195` a "
+                "`0,164`, −15,6 %) sin desmovilizar a ninguno de los `500` grupos armados, y que "
+                "en `total-realista` el `cumplimiento` es el que construye legitimidad, "
+                "desmovilización y coaliciones cooperativas."
             ),
             (
                 "2. **Umbral no lineal de activación cooperativa y ausencia de salto por decreto "
@@ -762,10 +789,36 @@ def generar_reporte_markdown(
             ),
             (
                 "3. **Robustez frente a los supuestos cooperativos (`C25`):** en el análisis de "
-                "Morris, `alfa_coop` y `beta` ocupan consistentemente los puestos `6` y `7` de "
-                "importancia global en coca ilícita, cooperación y armados activos, confirmando "
-                "que el ordenamiento de escenarios y las conclusiones de política pública de `v2` "
-                "son estables frente a variaciones amplias en los parámetros asumidos de `v(S)`."
+                "Morris, `alfa_coop` y `beta` ocupan los puestos `6` y `7` en coca ilícita, "
+                "cooperación y armados activos, con intervalos que incluyen valores cercanos a "
+                "cero. Dentro de los rangos evaluados, el ordenamiento de escenarios y las "
+                "conclusiones de política pública de `v2` no dependen de los parámetros asumidos "
+                "de `v(S)`."
+            ),
+            "",
+            "## 6. Limitaciones",
+            "",
+            (
+                f"- **Barridos con `{n_sem_barr}` semillas por nivel:** con tan pocas réplicas el "
+                f"valor crítico de la `t` de Student es alto (`{stats.t.ppf(0.975, n_sem_barr - 1):.2f}`) "
+                "y los IC 95 % son anchos, sobre todo en `total-realista`. Sirven para comparar "
+                "escenarios, pero no para medir el efecto de un nivel frente al siguiente dentro "
+                "de un mismo escenario."
+            ),
+            (
+                f"- **Morris con `{n_trayectorias_morris}` trayectorias:** los intervalos de "
+                "$\\mu^*$ de los parámetros más influyentes se traslapan, por lo que su orden "
+                "dentro del grupo no es concluyente."
+            ),
+            (
+                "- **Gráficas:** las bandas de IC 95 % se recortan al rango posible de cada "
+                "indicador (por ejemplo, 0 ha o 100 % de cooperación), así que pueden verse más "
+                "estrechas que los valores de las tablas."
+            ),
+            (
+                "- **Trabajo futuro:** subir a 10 semillas por nivel y 20 trayectorias "
+                "(`--semillas-barrido 10 --trayectorias-morris 20`, unas 215 corridas más) para "
+                "precisar ambos resultados."
             ),
             "",
         ]
