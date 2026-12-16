@@ -27,6 +27,7 @@ from coca_abm.tablero import (
     FUERA,
     NOMBRES_COALICIONES,
     NOMBRES_ESTADO,
+    PATRONES_ESCENARIO,
     Configuracion,
     buscar_lote,
     cargar_precalculados,
@@ -113,8 +114,10 @@ def grafico_indicador(df: pd.DataFrame, indicador: str, nombres: dict) -> go.Fig
                 y=pd.concat([r["superior"], r["inferior"][::-1]]),
                 fill="toself", fillcolor=color, opacity=0.15, line={"width": 0},
                 hoverinfo="skip", showlegend=False, legendgroup=escenario))
-        fig.add_trace(go.Scatter(x=r["tick"], y=r["media"], name=escenario,
-                                 line={"color": color, "width": 2}, legendgroup=escenario))
+        fig.add_trace(go.Scatter(
+            x=r["tick"], y=r["media"], name=escenario,
+            line={"color": color, "width": 2, "dash": PATRONES_ESCENARIO[escenario]},
+            legendgroup=escenario))
     fig.update_layout(title=titulo, height=320, margin={"l": 10, "r": 10, "t": 40, "b": 10},
                       xaxis_title="Mes (tick)", yaxis_title=unidad, hovermode="x unified",
                       legend={"orientation": "h", "y": -0.25})
@@ -235,7 +238,8 @@ def main() -> None:
                                       format_func=lambda k: nombres[k][0])
         cuadricula(df, elegidos_ind, nombres)
         st.subheader(f"Valores en el mes {df['tick'].max()} (media ± IC 95 %)")
-        st.dataframe(tabla_final(df, nombres), width="stretch")
+        tabla = tabla_final(df, nombres)
+        st.dataframe(tabla, width="stretch", height=35 * (len(tabla) + 1) + 3)
         descargar(df, "comparacion_escenarios.csv")
 
     elif vista == "Mapa":

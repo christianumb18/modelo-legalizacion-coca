@@ -79,6 +79,15 @@ COLORES_ESCENARIO: dict[str, str] = {
     "total-buena": "#059669",
 }
 
+# Patrones de trazo diferenciados por escenario (WCAG 2.2 criterio 1.4.1 / impresión B&N).
+ESTILOS_ESCENARIO: dict[str, str | tuple[int, tuple[int, int]]] = {
+    "base": "-",
+    "parcial": ":",
+    "total-mala": "--",
+    "total-buena": "-.",
+    "total-realista": (0, (6, 2)),
+}
+
 ETIQUETAS_ESCENARIO: dict[str, str] = {
     "base": "Base",
     "parcial": "Parcial (Nariño y Cauca)",
@@ -260,6 +269,7 @@ def graficar_trayectorias_lote(tray: pd.DataFrame) -> Path:
                 sub["media"],
                 label=ETIQUETAS_ESCENARIO[esc],
                 color=color,
+                linestyle=ESTILOS_ESCENARIO[esc],
                 linewidth=1.9,
             )
             b_inf, b_sup = _acotar_banda(ind, sub["ic95_inf"], sub["ic95_sup"])
@@ -289,6 +299,7 @@ def graficar_trayectorias_lote(tray: pd.DataFrame) -> Path:
         frameon=False,
         bbox_to_anchor=(0.5, 0.99),
         fontsize=8.8,
+        handlelength=2.8,
     )
     fig.suptitle(
         "Modelo Python v2: trayectorias por escenario (media ± IC 95 %, 10 semillas oficiales)",
