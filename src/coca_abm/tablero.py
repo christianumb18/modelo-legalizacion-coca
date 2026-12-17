@@ -46,6 +46,15 @@ UNIDADES_V2: dict[str, str] = {
     "grievance_prom": "índice −1 a 1",
 }
 
+# Patrones de trazo Plotly diferenciados por escenario (WCAG 2.2 criterio 1.4.1 / impresión B&N).
+PATRONES_ESCENARIO: dict[str, str] = {
+    "base": "solid",
+    "parcial": "dot",
+    "total-mala": "dash",
+    "total-buena": "dashdot",
+    "total-realista": "longdash",
+}
+
 
 def indicadores(modo: str) -> dict[str, tuple[str, str]]:
     """Título y unidad de cada indicador según la versión del modelo."""

@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "Modelo basado en agentes de la legalización regulada de la coca en Colombia (migración desde NetLogo)"
 requires-python = ">=3.12"
 readme = "README.md"
+license = { file = "LICENSE" }
 dependencies = [
     "mesa>=3.5,<4",
     "networkx>=3.0",   # mesa 3.5.1 importa networkx pero no lo declara como dependencia

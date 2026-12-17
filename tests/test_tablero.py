@@ -15,6 +15,7 @@ from coca_abm.tablero import (
     FUERA,
     INDICADORES,
     MODOS_PRECALCULADOS,
+    PATRONES_ESCENARIO,
     SEMILLAS_PRECALCULADAS,
     Configuracion,
     buscar_lote,
@@ -77,6 +78,11 @@ def test_precalculados_coinciden_con_el_modelo(modo):
 def test_indicadores_son_columnas_del_contrato():
     assert set(INDICADORES) <= set(contrato.COLUMNAS_OFICIALES)
     assert len(INDICADORES) >= 4
+
+
+def test_patrones_escenario_cubren_todos_los_escenarios():
+    assert set(PATRONES_ESCENARIO) == set(ESCENARIOS)
+    assert len(set(PATRONES_ESCENARIO.values())) == len(ESCENARIOS)
 
 
 def test_coaliciones_invalidas():

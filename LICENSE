@@ -1,0 +1,17 @@
+Licencia: N/A
+
+Este repositorio (código fuente y documentación del proyecto "Simulador de
+Legalización Regulada de la Coca en Colombia" / paquete `coca-abm`) fue
+desarrollado en el marco de la Práctica Empresarial II de la Facultad de
+Ingeniería de la Universidad Manuela Beltrán (2026) con fines académicos,
+científicos y de investigación.
+
+No se ha asignado una licencia comercial ni de código abierto externa (N/A).
+Todos los derechos quedan reservados a los autores (Juan Camilo López Larrotta
+y Christian David Garzón Pinilla) y a la Universidad Manuela Beltrán, salvo
+autorización expresa por escrito.
+
+Nota sobre datos cartográficos de terceros (GADM 4.1):
+Los archivos shapefile fuente de GADM 4.1 (https://gadm.org) no se redistribuyen
+en este repositorio y se rigen por los términos originales de uso académico y no
+comercial establecidos por GADM.
