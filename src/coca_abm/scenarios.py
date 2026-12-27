@@ -7,6 +7,8 @@ corregido en `"v1"` (`ERR-01` y `ERR-02`).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from coca_abm.config import ESCENARIOS
 from coca_abm.environment import DEPARTAMENTOS_PARCIAL, Entorno
 
@@ -16,11 +18,12 @@ def activar_legalizacion(
     escenario: str,
     cumplimiento_actual: float,
     modo: str = "v1",
+    departamentos_parcial: Sequence[str] = DEPARTAMENTOS_PARCIAL,
 ) -> float:
     """Marca parches legalizados y devuelve el nuevo `cumplimiento_actual` (`activar-legalizacion`).
 
-    - En `parcial`, delega en `entorno.legalizar("Nariño", "Cauca")` (0 parches en `legacy`
-      por E01; 36 parches en `v1`).
+    - En `parcial`, delega en `entorno.legalizar(*departamentos_parcial)` (por defecto Nariño y
+      Cauca: 0 parches en `legacy` por E01; 36 parches en `v1` y `v2`).
     - En `total-*`, legaliza todo el territorio (`entorno.dentro`: 2.500 parches en `legacy`
       y 636 parches de Colombia en `v1`).
     - En `total-realista`, `legacy` sube `cumplimiento` a 1.0 desde el tick 24 (E04), mientras
@@ -32,7 +35,7 @@ def activar_legalizacion(
         return float(cumplimiento_actual)
 
     if escenario == "parcial":
-        entorno.legalizar(*DEPARTAMENTOS_PARCIAL)
+        entorno.legalizar(*departamentos_parcial)
     else:
         entorno.legalizado[entorno.dentro] = True
 

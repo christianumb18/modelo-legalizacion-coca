@@ -22,7 +22,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from coca_abm.config import Parametros
+from coca_abm.config import (
+    DEPARTAMENTOS_PARCIAL_DEFECTO,
+    Parametros,
+)
 
 RAIZ = Path(__file__).resolve().parents[2]
 REJILLA_NETLOGO = RAIZ / "data" / "referencia" / "departamentos_netlogo_50x50.csv"
@@ -30,7 +33,7 @@ SHAPEFILE = RAIZ / "data" / "gis" / "gadm41_COL_1.shp"
 
 MODOS = ("legacy", "legacy_sin_e01", "corregido")
 SIN_DEPARTAMENTO = -1
-DEPARTAMENTOS_PARCIAL = ("Nariño", "Cauca")
+DEPARTAMENTOS_PARCIAL = DEPARTAMENTOS_PARCIAL_DEFECTO
 
 # Valores de setup y setup-patches en NetLogo v0
 MULT_VIOLENCIA = {

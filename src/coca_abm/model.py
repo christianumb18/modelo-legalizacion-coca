@@ -680,7 +680,11 @@ class ModeloCoca(mesa.Model):
         if self.ticks == p.inicio_legalizacion and p.escenario != "base":
             self.legalizacion = True
             self.cumplimiento_actual = activar_legalizacion(
-                self.entorno, p.escenario, self.cumplimiento_actual, self.modo
+                self.entorno,
+                p.escenario,
+                self.cumplimiento_actual,
+                self.modo,
+                departamentos_parcial=p.departamentos_parcial,
             )
         self.cumplimiento_actual, pago_atrasado = actualizar_eventos_escenario(
             p.escenario, self.ticks, self.cumplimiento_actual, self.modo
