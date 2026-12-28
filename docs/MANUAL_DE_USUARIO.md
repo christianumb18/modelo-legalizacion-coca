@@ -1,8 +1,8 @@
 # Manual de Usuario — Simulador de Legalización Regulada de la Coca en Colombia
 
-**Versión del documento:** `2.2` (Revisión de adecuación a ISO/IEC/IEEE 26514:2022)  
+**Versión del documento:** `2.6` (Revisión de adecuación a ISO/IEC/IEEE 26514:2022)  
 **Producto de software:** `coca-abm v0.1.0`  
-**Fecha de publicación:** `2026-12-14`  
+**Fecha de publicación:** `2026-12-22`  
 **Institución:** Universidad Manuela Beltrán — Facultad de Ingeniería, Programa de Ingeniería de Software (Práctica Empresarial II)  
 **Autores:** Juan Camilo López Larrotta · Christian David Garzón Pinilla
 
@@ -16,9 +16,9 @@
 | --- | --- |
 | **Código del documento** | `MU-COCA-ABM-2026-02` |
 | **Título del documento** | Manual de Usuario — Simulador de Legalización Regulada de la Coca en Colombia |
-| **Versión del documento** | `2.2` (Revisión de adecuación a ISO/IEC/IEEE 26514:2022) |
+| **Versión del documento** | `2.6` (Revisión de adecuación a ISO/IEC/IEEE 26514:2022) |
 | **Estado del documento** | `Aprobado` |
-| **Fecha de publicación** | `2026-12-14` |
+| **Fecha de publicación** | `2026-12-22` |
 | **Producto de software** | Simulador de Legalización Regulada de la Coca en Colombia (`coca-abm`) |
 | **Versión del software** | Paquete `coca-abm v0.1.0` · Modos de motor: `v2` (recomendado), `v1`, `legacy` (`v0`) |
 | **Marco normativo de referencia** | ISO/IEC/IEEE 26514:2022 (*Systems and software engineering — Design and development of information for users*) en armonía con IEC/IEEE 82079-1:2019 |
@@ -48,6 +48,10 @@
 | `2.0` | `2026-12-14` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Reestructuración bajo la arquitectura de información de ISO/IEC/IEEE 26514:2022 (cláusulas 8 y 9): preliminares, listas de figuras y tablas, convenciones de interfaz, jerarquía de alertas, separación por tipo de contenido, catálogo de mensajes, glosario e índice analítico. |
 | `2.1` | `2026-12-14` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Remediación integral de auditoría técnica ISO/IEC/IEEE 26514:2022: consolidación de portada y Tabla 1 sin duplicación, eliminación de afirmaciones improcedentes de certificación, estandarización de fechas ISO 8601, corrección factual de `legitimidad_prom` en `v1`, ajuste literal de `MSG-01` a `MSG-05` contra `app/app.py`, atribución correcta de API a cláusula 8.15 con fichas completas del código real, desagregación de procedimientos a un paso por acción, expansión de siglas, corrección de pie de Figuras 4 y 8, índice analítico letra por letra, declaración prudente en Anexo A y creación de plantillas de proceso en `docs/calidad_documental/`. |
 | `2.2` | `2026-12-14` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Cierre del 100 % de las subcláusulas verificables de producto (cero campos pendientes): incorporación de metadatos institucionales aprobados (estado `Aprobado`, revisores, aprobador, licencia `N/A` en `LICENSE` y `pyproject.toml`, soporte `N/A`), expansión oficial ART/DNP de las 5 siglas PNIS (`AAI`, `ATI`, `SA`, `PPCC`, `PPCL`), diferenciación redundante por color y patrón de trazo (WCAG 2.2 criterio 1.4.1) en Plotly y Figura 7, ajuste de altura de la tabla en Vista 2 y recaptura completa de las Figuras 1 a 6 en entorno local con tema claro de alto contraste, sin insignias flotantes y con las 11 filas visibles en la Figura 4. |
+| `2.3` | `2026-12-17` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Sincronización con el cambio `C33` de la aplicación web: apertura por defecto en `v2`, incorporación de los 3 nuevos bloques desplegables de parámetros existentes (agentes/territorio con hectáreas de referencia `v2`, precios/impuesto/subsidios PNIS y dinámica/aprendizaje), presets demostrativos de país en 1 clic, botón `Restablecer valores por defecto`, exportación/importación validada en JSON (`coca-abm-config-v1`, SHA-256, máx. 100 KB), exportación CSV UTF-8 con BOM y `run_id` consecutivo conforme a `contrato.validar()`, paleta Okabe-Ito accesible con tooltip departamental en Vista 3, eliminación de nota obsoleta sobre `0,85` en Vista 4, unidades e IC 95 % visibles sin flecha engañosa en tarjetas KPI y ampliación del catálogo literal de mensajes (`MSG-01` a `MSG-19`). |
+| `2.4` | `2026-12-18` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Sincronización con el rediseño interactivo UX/UI (`C34`): tema claro editorial WCAG 2.2 AA (`.streamlit/config.toml`), cabecera *Hero* con chips de estado en tiempo real, guía colapsable de inicio rápido en 3 pasos, navegación horizontal superior (`Simular / Comparar / Mapa / Acerca`), barra lateral por divulgación progresiva (4 controles esenciales arriba + 5 bloques avanzados cerrados con contador de cambios), interpretación ejecutiva determinista, 4 pestañas temáticas y vista previa de hitos en Vista 1, 3 tarjetas de hallazgos comparativos y tabla completa sin recorte horizontal ni vertical en Vista 2, barra de 4 KPI territoriales con leyenda Okabe-Ito y tabla departamental en Vista 3, 3 pestañas escaneables en Vista 4, y recaptura completa de las Figuras 1 a 6 a `1440×900` en tema claro. |
+| `2.5` | `2026-12-18` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Sincronización con el cambio `C35` (selección interactiva de departamentos para el escenario `parcial`): parámetro `Parametros.departamentos_parcial` validado contra los 31 departamentos continentales de la rejilla `50 × 50` (636 parcelas; línea base `Nariño` y `Cauca`, 36 parcelas), selector múltiple con resumen territorial en vivo y atajos `Base (2)` y `5 enclaves` (100 parcelas), persistencia JSON retrocompatible, normalización de caché insensible al orden, protección sin excepciones ante selección vacía y nuevos mensajes `MSG-20` y `MSG-21`. |
+| `2.6` | `2026-12-22` | Juan Camilo López Larrotta · Christian David Garzón Pinilla | Sincronización con el cambio `C36` (selector en vivo **Modo Claro / Modo Oscuro** con cumplimiento **WCAG 2.2 AA**): botón conmutable en 1 clic (`Modo oscuro` / `Modo claro`) en la barra superior persistente, sistema único de tokens duales `TEMAS_UI` con ratios verificados (`≥ 4,5:1` en textos/chips/alertas y `≥ 3,0:1` en las 5 series de escenario y bordes), adaptación completa de gráficas Plotly, mapa animado (`Okabe-Ito`, `colorbar`, botones `▶`/`■` y deslizador) y tablas HTML accesibles, simetría exacta `claro → oscuro → claro` sin recomputar simulaciones ni perder estado al pulsar **Restablecer valores**. |
 
 ---
 
@@ -97,12 +101,12 @@
 
 | Número | Título de la figura | Sección |
 | --- | --- | --- |
-| **Figura 1** | Vista 1 (`Simular un escenario`) en modo `v2`: barra lateral, tarjetas KPI del mes 120 y gráficas de cultivos | [Sección 3.2](#32-tarea-2-simular-un-escenario-individual-ajustar-shapley-y-descargar-csv-vista-1) |
-| **Figura 2** | Parte inferior de Vista 1: panel desplegado `Supuestos de v(S) (Shapley)`, aviso `v2`, coaliciones en mes 100 y descarga CSV | [Sección 3.2](#32-tarea-2-simular-un-escenario-individual-ajustar-shapley-y-descargar-csv-vista-1) |
-| **Figura 3** | Vista 2 (`Comparar escenarios`) en modo `v2`: selectores múltiples y curvas comparativas con bandas IC 95 % | [Sección 3.3](#33-tarea-3-comparar-múltiples-escenarios-simultáneamente-vista-2) |
-| **Figura 4** | Parte inferior de Vista 2: tabla ejecutiva `Valores en el mes 120 (media ± IC 95 %)` y exportación CSV consolidada | [Sección 3.3](#33-tarea-3-comparar-múltiples-escenarios-simultáneamente-vista-2) |
-| **Figura 5** | Vista 3 (`Mapa`) en modo `v2` (`total-realista`, mes 56): capas discretas sobre las 636 parcelas de Colombia | [Sección 3.4](#34-tarea-4-explorar-la-evolución-territorial-en-el-mapa-animado-vista-3) |
-| **Figura 6** | Vista 4 (`Acerca del modelo`): tabla de escenarios y descripción de versiones `legacy`, `v1`, `v2` y Shapley | [Sección 3.5](#35-tarea-5-consultar-supuestos-integrados-en-pantalla-vista-4) |
+| **Figura 1** | Vista 1 (`Simular escenario`) en modo `v2`: cabecera *Hero*, navegación superior, barra lateral por divulgación progresiva, 4 KPI, lectura ejecutiva y pestañas de gráficos | [Sección 3.2](#32-tarea-2-simular-un-escenario-individual-ajustar-shapley-y-descargar-csv-vista-1) |
+| **Figura 2** | Parte inferior de Vista 1: bloque desplegado `Juegos cooperativos (Shapley)`, persistencia JSON, gráficos con hitos `m24`/`m100` y panel de exportación y vista previa | [Sección 3.2](#32-tarea-2-simular-un-escenario-individual-ajustar-shapley-y-descargar-csv-vista-1) |
+| **Figura 3** | Vista 2 (`Comparar escenarios`) en modo `v2`: 3 tarjetas de hallazgos comparativos y curvas multiescenario con patrones de trazo diferenciados (WCAG 2.2) | [Sección 3.3](#33-tarea-3-comparar-múltiples-escenarios-simultáneamente-vista-2) |
+| **Figura 4** | Parte inferior de Vista 2: tabla ejecutiva `Valores en el mes 120 (media ± IC 95 %)` (11 filas × 5 escenarios sin recorte) y exportación CSV/JSON | [Sección 3.3](#33-tarea-3-comparar-múltiples-escenarios-simultáneamente-vista-2) |
+| **Figura 5** | Vista 3 (`Mapa territorial`) en modo `v2` (`total-realista`, Mes 56): capas, leyenda Okabe-Ito, 4 KPI territoriales, mapa 50 × 50 y tabla departamental al cierre | [Sección 3.4](#34-tarea-4-explorar-la-evolución-territorial-en-el-mapa-animado-vista-3) |
+| **Figura 6** | Vista 4 (`Acerca del modelo`): 3 pestañas escaneables y tabla comparativa de escenarios en `Escenarios y política` | [Sección 3.5](#35-tarea-5-consultar-supuestos-integrados-en-pantalla-vista-4) |
 | **Figura 7** | Trayectorias de referencia del lote oficial `v2` (50 corridas, 10 semillas, media ± IC 95 %) con hitos mes 24 y mes 100 | [Sección 3.7](#37-tarea-7-ejecutar-casos-prácticos-guiados-de-análisis-de-política) |
 | **Figura 8** | Análisis de sensibilidad global de Morris (`SALib`, 7 parámetros, tick 99 en `total-realista`) | [Sección 3.7](#37-tarea-7-ejecutar-casos-prácticos-guiados-de-análisis-de-política) |
 
@@ -119,7 +123,7 @@
 | **Tabla 7** | Comparación de las tres versiones del motor (`v2`, `v1` y `legacy`) | [Sección 2.3](#23-versiones-del-motor-de-simulación-v2-v1-y-legacy) |
 | **Tabla 8** | Definición operativa de los cinco escenarios de política pública | [Sección 2.4](#24-escenarios-de-política-pública) |
 | **Tabla 9** | Requisitos mínimos de entorno web y entorno local | [Sección 4.1](#41-requisitos-mínimos-del-sistema-entorno-web-y-local) |
-| **Tabla 10** | Catálogo completo de los 14 controles de la barra lateral | [Sección 4.2](#42-catálogo-de-parámetros-y-controles-de-la-barra-lateral) |
+| **Tabla 10** | Catálogo completo de controles, bloques desplegables, presets y JSON de la barra lateral | [Sección 4.2](#42-catálogo-de-parámetros-y-controles-de-la-barra-lateral) |
 | **Tabla 11** | Diccionario oficial de los 11 indicadores del tablero | [Sección 4.3](#43-diccionario-de-los-11-indicadores-del-tablero) |
 | **Tabla 12** | Especificación del esquema CSV oficial de 17 columnas | [Sección 4.4](#44-esquema-de-exportación-csv-contrato-de-interfaz-de-17-columnas) |
 | **Tabla 13** | Paleta cromática fija, patrones de trazo, capas cartográficas y sistema de caché | [Sección 4.5](#45-paleta-cromática-fija-capas-cartográficas-y-sistema-de-caché) |
@@ -211,7 +215,8 @@ En atención a las cláusulas 7.7, 9.5, 9.7 y 9.9 de ISO/IEC/IEEE 26514:2022 y a
 - **Legibilidad tipográfica (cláusula 9.7.2):** el cuerpo emplea la fuente *sans-serif* `Calibri` y todos los comandos, rutas, columnas e identificadores emplean la fuente monoespaciada `Consolas`, que diferencia inequívocamente el numeral `0` de la letra `O` mayúscula y el numeral `1` de `l` minúscula e `I` mayúscula.
 - **Capturas de alto contraste en tema claro (cláusulas 8.12, 9.5 y 9.6):** las Figuras 1 a 6 fueron capturadas localmente en tema claro (`light`, fondo blanco) sin insignias flotantes de la nube, garantizando contraste compatible con WCAG 2.2 nivel AA (`≥ 4,5:1`) y legibilidad nítida tanto en pantalla como en impresión en blanco y negro.
 - **Alternativas textuales (cláusula 9.5):** las ocho figuras disponen de descripciones alternativas descriptivas (`alt` en Markdown y atributo XML `descr` en cada objeto de imagen del archivo `.docx`) acompañadas de pies de figura detallados para lectores de pantalla.
-- **Diferenciación redundante color + patrón de trazo (cláusula 9.9 y WCAG 2.2 criterio 1.4.1):** ninguna gráfica comparativa depende únicamente del color. Tanto las curvas interactivas de Plotly (Figura 3, `PATRONES_ESCENARIO`) como las trayectorias oficiales de Matplotlib (Figura 7, `ESTILOS_ESCENARIO`) asignan un patrón de trazo único a cada escenario (`base` continua, `parcial` punteada, `total-mala` discontinua, `total-buena` raya-punto y `total-realista` trazo largo-corto), verificado en escala de grises. Asimismo, las alertas combinan encabezado textual explícito (`ADVERTENCIA`, `PRECAUCIÓN`, `NOTA`) con color, el mapa discreto incluye leyenda textual de cuatro categorías y la Figura 8 rotula cada barra directamente en el eje vertical.
+- **Diferenciación redundante color + patrón de trazo y paleta Okabe-Ito (cláusula 9.9 y WCAG 2.2 criterio 1.4.1):** ninguna visualización depende únicamente del color. Tanto las curvas interactivas de Plotly (Figura 3, `PATRONES_ESCENARIO`) como las trayectorias oficiales de Matplotlib (Figura 7, `ESTILOS_ESCENARIO`) asignan un patrón de trazo único a cada escenario (`base` continua, `parcial` punteada, `total-mala` discontinua, `total-buena` raya-punto y `total-realista` trazo largo-corto), verificado en escala de grises. En la Vista 3 (**Mapa**), la capa *Estado de la coca* adopta la paleta segura para daltonismo **Okabe-Ito** (`#d55e00` / `#0072b2` en tema claro y `#fb923c` / `#38bdf8` en tema oscuro) junto con un *tooltip* textual que muestra departamento, coordenadas y estado de cada parcela. Asimismo, las alertas combinan encabezado textual explícito (`ADVERTENCIA`, `PRECAUCIÓN`, `NOTA`) con color y la Figura 8 rotula cada barra directamente en el eje vertical.
+- **Selector interactivo Modo Claro / Modo Oscuro (WCAG 2.2 AA, cambio `C36`):** el botón **Modo oscuro** / **Modo claro** ubicado a la derecha de la barra de navegación superior conmuta el tema visual en **1 clic** de forma ilimitada (`claro → oscuro → claro…`) a partir de los tokens duales `TEMAS_UI` (`src/coca_abm/tablero.py`). Todos los textos cumplen contraste `≥ 4,5:1` (`13,35:1` a `17,85:1` en texto primario y `8,47:1` a `12,02:1` en secundario), y las cinco curvas de escenario y controles interactivos cumplen `≥ 3,0:1` en ambos temas (`3,19:1` a `5,17:1` en claro; `5,29:1` a `10,69:1` en oscuro). Las gráficas Plotly, el mapa animado (incluida la barra de color, los botones `▶`/`■` y el deslizador de meses) y las tablas HTML semánticas se actualizan al instante desde el caché sin recomputar el modelo; la preferencia visual se conserva al pulsar **Restablecer valores**, aplicar un *preset*, cambiar de vista o importar un JSON, y no altera `llave_lote()` ni los archivos CSV/JSON exportados.
 
 ---
 
@@ -248,7 +253,7 @@ El simulador conserva tres versiones explícitas del motor para asegurar trazabi
 | --- | --- | --- | --- | --- |
 | **`v2` (Recomendada)** | Motor estructuralmente corregido (`C27`–`C31`): decisión libre sin conversión obligatoria por decreto, confianza institucional dinámica, inventarios acoplados a cultivadores y erradicación, Q-learning TD(0) individual, pago retroactivo en el mes 100 y patrullaje policial. | **Hectáreas equivalentes** calibradas con el monitoreo 2023 de la Oficina de las Naciones Unidas contra la Droga y el Delito (UNODC, *United Nations Office on Drugs and Crime*: `253.000 ha`, `453,67 ha/parcela`), **miles de pesos colombianos (COP) por hogar** (siempre `≥ 0`) y agravio acotado en **`−1` a `1`**. | **Shapley (`v2`)** activado endógenamente cuando la confianza individual supera `0,50`. | Análisis de política pública, comparación realista de escenarios, sensibilidad y demostraciones. |
 | **`v1`** | Versión con las correcciones de flujo y cableado acordadas en `CONTRATO_INTERFAZ.md` (`ERR-01` a `ERR-14`), validada con paridad estadística frente a NetLogo `v1`. Conserva las ecuaciones económicas originales. | **Parcelas** (`0 a 636`), **unidades del modelo** (la riqueza puede volverse negativa por `E18`) y agravio sin acotar. | **Sin coaliciones** (pueden habilitarse manualmente elevando **Legitimidad inicial del Estado** por encima de `0,50`). | Auditoría de equivalencia estadística entre Python y NetLogo `v1`. |
-| **`legacy` (`v0`)** | Réplica fiel del código original en NetLogo `v0`, conservando de forma deliberada sus 20 defectos históricos (`E01`–`E20`), incluido `E14` (sobrescritura interna de siete parámetros en `setup`: `legitimidad`, `cumplimiento`, `prob_erradicacion`, `inicio_legalizacion`, `horizonte_ticks`, `vision` y `objetivo_coca`; los cinco primeros corresponden a controles de la barra lateral de la aplicación web). | **Parcelas** (`0 a 2.500`) y **unidades del modelo**. | **Sin coaliciones** (la legitimidad queda fija internamente en `0,30`). | Auditoría histórica de los hallazgos documentados en [`docs/ERRATA_tesis.md`](ERRATA_tesis.md). |
+| **`legacy` (`v0`)** | Réplica fiel del código original en NetLogo `v0`, conservando de forma deliberada sus 20 defectos históricos (`E01`–`E20`), incluido `E14` (sobrescritura interna de siete parámetros en `setup`: `legitimidad`, `cumplimiento`, `prob_erradicacion`, `vision`, `inicio_legalizacion`, `horizonte_ticks` y `objetivo_coca`; los seis primeros corresponden a controles de la barra lateral, mientras que cambios en agentes, precios y subsidios sí se aplican sobre las reglas originales de `v0`). | **Parcelas** (`0 a 2.500`) y **unidades del modelo**. | **Sin coaliciones** (la legitimidad queda fija internamente en `0,30`). | Auditoría histórica de los hallazgos documentados en [`docs/ERRATA_tesis.md`](ERRATA_tesis.md). |
 
 ### 2.4 Escenarios de política pública
 
@@ -258,13 +263,13 @@ Al alcanzarse el mes configurado en **Mes de inicio de la legalización** (por d
 
 | Escenario | Territorio habilitado para coca legal | Cumplimiento estatal de subsidios PNIS | Dinámica distintiva en modo `v2` |
 | --- | --- | --- | --- |
-| **`base`** | Ninguno (`0` parcelas) | Sin programa efectivo (`subsidios = 0` en `v2`)* | Línea base sin legalización; únicamente opera la erradicación policial forzada. |
-| **`parcial`** | Nariño (`20` parcelas) y Cauca (`16` parcelas) = **`36` parcelas** | Valor del deslizador **Cumplimiento de los subsidios** (por defecto `0,85`) | Sustitución y desmovilización focalizadas en el suroccidente; el resto del país mantiene la dinámica base. |
+| **`base`** | Ninguno (`0` parcelas) | No aplica (sin legalización; `subsidios = 0` en `v2`) | Línea base sin legalización; únicamente opera la erradicación policial forzada. |
+| **`parcial`** | Departamentos seleccionados (por defecto: Nariño `20` y Cauca `16` = **`36` parcelas**; configurable entre los 31 departamentos continentales) | Valor del deslizador **Cumplimiento de los subsidios** (por defecto `0,85`) | Sustitución y desmovilización focalizadas en los departamentos seleccionados; el resto del país mantiene la dinámica base. |
 | **`total-mala`** | Todo Colombia (**`636` parcelas**) | Fijo en **`0,60`** (sobrescribe el deslizador) | Incumplimiento crónico estatal; la confianza desciende por debajo de `0,50`, no emergen coaliciones y persiste un núcleo importante de coca ilícita. |
 | **`total-buena`** | Todo Colombia (**`636` parcelas**) | Fijo en **`1,00`** (sobrescribe el deslizador) | Cumplimiento pleno desde el mes 24; la legitimidad supera rápidamente `0,50`, consolida coaliciones de Shapley y logra la mayor reducción de coca ilícita y actores armados. |
-| **`total-realista`** | Todo Colombia (**`636` parcelas**) | Valor del deslizador (`0,85`) del mes `24` al `99`; sube a **`1,00`** desde el **mes 100** | Acumula los subsidios retenidos entre los meses `24` y `99` y ejecuta su **liquidación retroactiva en el mes 100**, generando un punto de inflexión en riqueza, legitimidad y activación de coaliciones. |
+| **`total-realista`** | Todo Colombia (**`636` parcelas**) | Valor del deslizador (por defecto `0,85`) del mes `24` al `99`; sube a **`1,00`** desde el **mes 100** | Acumula los subsidios retenidos entre los meses `24` y `99` y ejecuta su **liquidación retroactiva en el mes 100**, generando un punto de inflexión en riqueza, legitimidad y activación de coaliciones. |
 
-> **NOTA técnica sobre la tabla de la Vista 4 (*Figura 6*):** La pantalla integrada **Acerca del modelo** (`app/app.py`) muestra `0,85` en la columna **Cumplimiento del Estado** para la fila `base` porque refleja el valor por defecto del parámetro `cumplimiento` (`0.85`), que la función `activar_legalizacion()` en `src/coca_abm/scenarios.py` conserva sin modificar cuando el escenario es `base`. No obstante, en modo `v2` (`src/coca_abm/economy.py`, cambio `C27`), las transferencias del PNIS se entregan únicamente a campesinos cooperadores dentro de parcelas habilitadas; como `base` habilita `0` parcelas, el pago efectivo de subsidios en `v2` es **`0`** durante toda la simulación.
+> **NOTA sobre consistencia con la Vista 4:** Desde los cambios `C33` y `C34`, la tabla integrada en la pestaña **Escenarios y política** de **Acerca** (`app/app.py`, *Figura 6*) refleja explícitamente `No aplica (sin legalización)` en `base` y el uso del deslizador (`0,85` por defecto) en `parcial` y `total-realista`, en total correspondencia con esta Tabla 8.
 
 ### 2.5 Mecanismos de decisión: Q-learning TD(0) y reparto de Shapley
 
@@ -286,17 +291,13 @@ Esta sección corresponde a la **información instruccional** (cláusulas 8.6 y 
 
 **Pasos:**
 1. Abra su navegador web e ingrese a https://modelo-legalizacion-coca-colombia.streamlit.app/.
-2. Si utiliza un teléfono celular o una pantalla estrecha, toque el botón **`>>`** en la esquina superior izquierda para desplegar la barra lateral **Parámetros**.
-3. En la barra lateral, verifique que **Vista** esté seleccionada en **Simular un escenario**.
-4. En **Versión del modelo**, seleccione **`v2`**.
-5. Verifique que **Escenario** muestre `total-realista`.
-6. Verifique que **Corridas** muestre `5`.
-7. Verifique que **Semilla inicial** muestre `1000`.
-8. Desplácese hasta la parte inferior de la barra lateral.
-9. Haga clic en el botón rojo **Simular**.
-10. Espere a que la barra de progreso superior (`Simulando: total-realista...`) desaparezca al completar el 100 %.
+2. Si utiliza un teléfono celular o una pantalla estrecha, toque el botón **`>>`** en la esquina superior izquierda para desplegar la barra lateral **Configuración**.
+3. *(Opcional)* Despliegue **¿Primera vez aquí? Cómo usar el simulador en 3 pasos** debajo de la cabecera *Hero* para una orientación rápida.
+4. En la barra de navegación horizontal superior, verifique que esté seleccionada la vista **Simular**.
+5. En los chips de la cabecera *Hero*, confirme que estén activos **`Modelo v2`**, **`Escenario: total-realista`**, **`5 corrida(s) · 120 meses`** y **`Precalculado instantáneo`** (precargado desde `app/precalculado/lote_v2.csv.gz`).
+6. Observe las cuatro tarjetas KPI del mes 120, el recuadro **Interpretación rápida del resultado** y las cuatro pestañas temáticas de gráficos (`Resumen clave`, `Cultivos y economía`, `Institucional y territorio` y `Ver todos`). Si desea personalizar la simulación, ajuste los controles de la barra lateral y haga clic en **Simular**.
 
-- **Resultado esperado:** el panel principal muestra el subtítulo `Escenario total-realista: 5 corrida(s), versión v2`, cuatro tarjetas KPI del mes 120 y la cuadrícula de dos columnas con las 11 gráficas interactivas en hectáreas y miles de COP por hogar.
+- **Resultado esperado:** la cabecera *Hero* muestra los chips `Modelo v2`, `Escenario: total-realista` y `Precalculado instantáneo`; debajo se visualizan las 4 tarjetas KPI del mes 120 con unidades e IC 95 % visibles, la lectura ejecutiva determinista y las 4 pestañas temáticas que cubren los 11 indicadores en hectáreas y miles de COP por hogar.
 
 ---
 
@@ -305,38 +306,34 @@ Esta sección corresponde a la **información instruccional** (cláusulas 8.6 y 
 - **Objetivo:** parametrizar un escenario individual en la **Vista 1**, ajustar los pesos cooperativos de Shapley (`α₂`, `α₁₀`, `β`) y descargar la tabla de resultados en formato CSV.
 - **Prerrequisitos:** haber completado la [Tarea 1](#31-tarea-1-acceder-a-la-aplicación-web-y-ejecutar-la-primera-simulación).
 
-> **ADVERTENCIA — Ignorancia intencional de controles en modo `legacy` (`E14`):** Si selecciona **Versión del modelo → `legacy`**, el motor sobrescribe internamente siete parámetros en `setup`, incluidos los cinco controles de política de la barra lateral (legitimidad en `0.30`, cumplimiento en `0.85`, erradicación en `0.08`, inicio en `24` y horizonte en `120`, además de los parámetros internos `vision = 3` y `objetivo_coca = 253`). Utilizar este modo para evaluar políticas produce conclusiones metodológicamente inválidas sobre los controles manipulados. Seleccione siempre **`v2`** para análisis de política pública (o **`v1`** para verificación de paridad con NetLogo).
+> **ADVERTENCIA — Ignorancia intencional de controles en modo `legacy` (`E14`):** Si selecciona **Versión del modelo → `legacy`**, el motor sobrescribe internamente siete parámetros en `setup`, incluidos seis controles de la barra lateral (legitimidad en `0.30`, cumplimiento en `0.85`, erradicación en `0.08`, visión en `3`, inicio en `24` y horizonte en `120`, además del parámetro interno `objetivo_coca = 253`), mientras que cambios en agentes, precios y subsidios sí se aplican sobre las reglas originales de `v0`. Utilizar este modo para evaluar políticas produce conclusiones metodológicamente inválidas sobre los controles sobrescritos. Seleccione siempre **`v2`** para análisis de política pública (o **`v1`** para verificación de paridad con NetLogo).
 
 > **PRECAUCIÓN — Envío en bloque y tiempo de cómputo en `v2`:** Los controles de **Parámetros** se aplican en bloque mediante un formulario y no actualizan las gráficas hasta hacer clic en **Simular**; además, cada simulación en `v2` tarda aproximadamente `2,5` veces más que en `v1` por el cálculo exacto de Shapley, por lo que valores altos de **Corridas** pueden ocasionar esperas prolongadas en el servidor público. Mantenga **Corridas** entre `3` y `10` en la versión web y haga clic en **Simular** tras finalizar todos los ajustes.
 
 **Pasos:**
-1. En la barra lateral **Parámetros**, seleccione **Vista → Simular un escenario**.
-2. En **Versión del modelo**, seleccione **`v2`**.
-3. En la lista desplegable **Escenario**, seleccione el régimen a evaluar (por ejemplo, `total-realista`).
-4. Ajuste el deslizador **Legitimidad inicial del Estado** al valor deseado (por ejemplo, `0.30`).
-5. Ajuste el deslizador **Cumplimiento de los subsidios** al valor deseado (por ejemplo, `0.85`).
-6. Ajuste el deslizador **Probabilidad de erradicación** al valor deseado (por ejemplo, `0.08`).
-7. Ajuste el deslizador **Mes de inicio de la legalización** (por defecto `24`).
-8. Ajuste el deslizador **Meses a simular** (por defecto `120`).
-9. En **Coaliciones de campesinos → Mecanismo**, verifique la selección `Según la versión (v2: Shapley)` o elija otro mecanismo para contrastarlo.
-10. *(Opcional)* Haga clic en el panel desplegable **Supuestos de v(S) (Shapley)** para revelar los parámetros cooperativos.
-11. *(Opcional)* Ajuste los deslizadores **`α₂` · alternativas productivas**, **`α₁₀` · factores socioeconómicos** y **`β` · prima por cero desvíos**.
-12. Haga clic en el botón **Simular**.
-13. Espere a que finalice la barra de progreso.
-14. Revise las cuatro tarjetas KPI superiores (**Coca ilícita**, **Cooperación**, **Grupos armados activos** y **Riqueza promedio**); pase el puntero sobre el ícono **`?`** de cada tarjeta para confirmar su unidad (*Figura 1*).
+1. En la barra de navegación horizontal superior, seleccione **Simular**.
+2. En la barra lateral **Configuración**, elija el **Escenario de política** deseado (por ejemplo, `total-realista`) o aplique uno de los **Presets demostrativos de país (1 clic)**.
+3. Ajuste el deslizador **Legitimidad inicial del Estado** (línea base `0.30`).
+4. Ajuste el deslizador **Cumplimiento de los subsidios** (línea base `0.85`).
+5. Ajuste el deslizador **Probabilidad de erradicación** (línea base `0.08`).
+6. *(Opcional)* En **Ajustes avanzados**, abra **Opciones de simulación y versión** para cambiar **Versión del modelo** (`v2`, `v1` o `legacy`), **Corridas**, **Semilla inicial**, **Mes de inicio de la legalización** o **Meses a simular**.
+7. *(Opcional)* Abra **Territorio y población**, **Precios, impuesto y subsidios PNIS** o **Dinámica y aprendizaje** para ajustar el resto de variables existentes del modelo; cada bloque muestra el contador de cambios activos.
+8. *(Opcional)* Abra **Juegos cooperativos (Shapley)** para elegir el **Mecanismo** y ajustar **`α₂`**, **`α₁₀`** y **`β`**.
+9. Haga clic en el botón **Simular** (o en **Restablecer valores** para volver a la línea base oficial).
+10. Espere a que finalice la barra de progreso cuando ejecute una configuración no precalculada.
+11. Revise las cuatro tarjetas KPI superiores, la **Interpretación rápida del resultado** y alterne entre las 4 pestañas temáticas (`Resumen clave (4)`, `Cultivos y economía (4)`, `Institucional y territorio (6)` y `Ver todos (11)`), donde las líneas verticales punteadas marcan los hitos `m24` y `m100` (*Figura 1*).
 
-![Vista 1 de la aplicación web en tema claro y modo v2 con el escenario total-realista y 5 corridas: a la izquierda se observa la barra lateral de parámetros y a la derecha las cuatro tarjetas KPI completas del mes 120 junto con las primeras gráficas Plotly de Coca ilícita y Coca legal en hectáreas con trazo largo-corto y banda de IC 95 %](figuras/manual/01_vista1_simular_escenario_v2.png)  
-*Figura 1. Vista 1 (`Simular un escenario`) en tema claro, modo `v2` y escenario `total-realista` (5 corridas, semilla inicial `1000`). Muestra la barra lateral de parámetros, las cuatro tarjetas KPI del mes 120 y la primera fila de gráficas con unidades en hectáreas y bandas de IC 95 %.*
+![Vista 1 Simular escenario en tema claro editorial y modo v2 a 1440 por 900 píxeles: a la izquierda se ve la barra lateral Configuración con los 4 controles esenciales, botones Simular y Restablecer valores y los bloques colapsados de Ajustes avanzados; a la derecha figuran la cabecera Hero con chips de estado, la guía de 3 pasos, la barra horizontal de navegación, 4 tarjetas KPI del mes 120, la Interpretación rápida del resultado y las pestañas temáticas con gráficas Plotly](figuras/manual/01_vista1_simular_escenario_v2.png)  
+*Figura 1. Vista 1 (`Simular escenario`) en tema claro editorial, modo `v2` y escenario `total-realista` (5 corridas, semilla `1000`, capturada a `1440×900`). Muestra la barra lateral por divulgación progresiva, la cabecera Hero con chips de estado, las 4 tarjetas KPI, la lectura ejecutiva determinista y las pestañas de gráficos con hitos `m24`/`m100`.*
 
-15. Desplácese hacia la parte inferior del panel principal para examinar los indicadores restantes, incluyendo **Presencia ilícita promedio** y el salto de **Tamaño medio de coalición** en el mes 100 (*Figura 2*).
-16. Al pie de la página, haga clic en el botón **Descargar datos (CSV)** para guardar `simulacion_<escenario>.csv`.
+12. Desplácese hasta la parte inferior del panel principal para consultar el bloque **Exportación reproducible y datos** (*Figura 2*), inspeccionar **Vista previa de los datos (hitos clave y últimos registros)** o descargar **Descargar CSV (17 columnas)** y **Descargar configuración (JSON)**.
 
-![Parte inferior de la Vista 1 en tema claro y modo v2 para total-realista: en la barra lateral aparece abierto el panel Supuestos de v(S) (Shapley) con los controles alfa 2, alfa 10 y beta, el botón Simular y el aviso informativo azul de v2; en el panel principal se observan las gráficas de Violencia promedio, Presencia ilícita promedio, Tamaño medio de coalición con salto en el mes 100 y el botón Descargar datos (CSV)](figuras/manual/02_vista1_shapley_y_descarga_csv.png)  
-*Figura 2. Parte inferior de la Vista 1 (`total-realista`, `v2`, tema claro): controles desplegados de `Supuestos de v(S) (Shapley)`, aviso azul de `v2`, gráficas de violencia, presencia ilícita y tamaño medio de coalición, y botón `Descargar datos (CSV)`.*
+![Parte inferior de la Vista 1 en tema claro a 1440 por 900 píxeles: en la barra lateral aparecen abiertos Juegos cooperativos (Shapley) con alfa 2, alfa 10 y beta y Guardar o cargar escenario (JSON); en el panel principal se ven las gráficas de Legitimidad promedio y Grupos armados activos con hitos m24 y m100 y el panel Exportación reproducible y datos con botones Descargar CSV (17 columnas), Descargar configuración (JSON) y el desplegable Vista previa de los datos](figuras/manual/02_vista1_shapley_y_descarga_csv.png)  
+*Figura 2. Parte inferior de la Vista 1 (`total-realista`, `v2`, tema claro): bloques desplegados de `Juegos cooperativos (Shapley)` y persistencia `JSON` en la barra lateral, gráficos con hitos `m24`/`m100` y panel inferior de exportación CSV/JSON y vista previa por hitos.*
 
-> **NOTA sobre controles interactivos de Plotly:** Pase el puntero sobre cualquier curva para leer el valor exacto por mes; arrastre un rectángulo para ampliar una ventana temporal (por ejemplo, meses `90` a `110`); haga doble clic en el gráfico para restablecer la vista; o haga clic en el ícono de cámara en la esquina superior derecha de la gráfica para guardarla como imagen PNG.
+> **NOTA sobre controles interactivos de Plotly:** Pase el puntero sobre cualquier curva para leer el valor unificado por mes (media `± IC 95 %` y unidad); arrastre un rectángulo para ampliar una ventana temporal; haga doble clic para restablecer la vista; o haga clic en el ícono de cámara para exportar la figura PNG en alta resolución (`2×`).
 
-- **Resultado esperado:** visualiza los 4 KPI del mes final, las 11 gráficas Plotly con media e intervalo de confianza del 95 % (cuando `Corridas >= 2`) y descarga el archivo `simulacion_<escenario>.csv` con `17` columnas y `(Meses a simular + 1) × Corridas` filas de datos.
+- **Resultado esperado:** visualiza los 4 KPI del mes final, la interpretación ejecutiva automática, los 11 indicadores distribuidos en 4 pestañas temáticas, la vista previa de hitos clave y descarga el CSV oficial (`simulacion_<escenario>_<modo>[_personalizado].csv`, `UTF-8` con BOM y `run_id` consecutivo) y el archivo JSON trazable con huella SHA-256.
 
 ---
 
@@ -348,69 +345,61 @@ Esta sección corresponde a la **información instruccional** (cláusulas 8.6 y 
 > **PRECAUCIÓN — Límite práctico de réplicas en el servidor compartido:** Al comparar los cinco escenarios en modo `v2`, el sistema ejecuta `5 × Corridas` simulaciones completas con cálculo exacto de Shapley; fijar `10` o `20` corridas en el servidor web gratuito puede provocar demoras superiores a 2 minutos o expiración de sesión. Seleccione entre `3` y `5` corridas en la interfaz web y emplee la instalación local ([Tarea 8](#38-tarea-8-instalar-y-ejecutar-el-simulador-en-computador-local)) para lotes de `50` o más corridas.
 
 **Pasos:**
-1. En la barra lateral **Parámetros**, seleccione **Vista → Comparar escenarios**.
-2. En **Versión del modelo**, seleccione **`v2`**.
-3. En **Corridas**, ingrese `3` o `5`.
-4. En **Semilla inicial**, conserve `1000` (o ingrese la semilla base deseada).
-5. *(Opcional)* Ajuste los deslizadores de **Política** si desea comparar escenarios bajo una configuración personalizada.
-6. Haga clic en el botón **Simular**.
-7. Espere a que finalice la barra de progreso de todas las réplicas.
-8. *(Opcional)* Haga clic en el ícono **`<<`** en la esquina superior derecha de la barra lateral para ocultarla y ampliar las gráficas.
-9. En el selector múltiple **Escenarios** (parte superior central), retire con **`×`** cualquier escenario que no desee visualizar o añada escenarios desde la lista desplegable.
-10. En el selector múltiple **Indicadores**, elija las métricas que desea desplegar en pantalla (*Figura 3*); los gráficos se actualizan al instante desde memoria caché.
+1. En la barra de navegación horizontal superior, seleccione **Comparar**.
+2. En el panel superior de filtros, seleccione los **Escenarios a comparar** y los **Indicadores a graficar**; con la línea base (`v2`, 5 corridas, semilla `1000`), la vista carga de forma instantánea desde datos precalculados.
+3. *(Opcional)* Si desea personalizar parámetros antes de comparar, ajústelos en la barra lateral **Configuración** y haga clic en **Simular**.
+4. Revise las tres tarjetas superiores de **Hallazgos comparativos al cierre** (*Menor coca ilícita al cierre*, *Mayor legitimidad estatal* y *Menor presencia armada*) y explore las pestañas **Resumen clave** y **Todos los seleccionados** (*Figura 3*).
 
-![Vista 2 Comparar escenarios en tema claro y modo v2 con barra lateral oculta: en la parte superior figuran los selectores múltiples de Escenarios e Indicadores y debajo cuatro paneles Plotly que superponen las trayectorias medias y bandas de IC 95 % de base (línea continua), parcial (punteada), total-mala (discontinua), total-buena (raya-punto) y total-realista (trazo largo-corto)](figuras/manual/03_vista2_comparar_escenarios.png)  
-*Figura 3. Vista 2 (`Comparar escenarios`) en tema claro y modo `v2` con los cinco escenarios superpuestos (`3` corridas por escenario, paleta cromática fija con patrones de trazo diferenciados conforme a WCAG 2.2 y bandas de IC 95 %).*
+![Vista 2 Comparar escenarios en tema claro a 1440 por 900 píxeles en modo v2: muestra las tres tarjetas de Hallazgos comparativos al cierre destacando total-buena, la nota de hitos m24 y m100, las pestañas Resumen clave y Todos los seleccionados y las curvas superpuestas con bandas IC 95 por ciento y patrones de trazo únicos por escenario](figuras/manual/03_vista2_comparar_escenarios.png)  
+*Figura 3. Vista 2 (`Comparar escenarios`) en tema claro y modo `v2` (`5` corridas precalculadas por escenario): 3 tarjetas de síntesis comparativa y curvas multiescenario con paleta cromática fija, patrones de trazo diferenciados (WCAG 2.2), hitos `m24`/`m100` y bandas IC 95 %.*
 
-11. Desplácese hasta el final de la página para inspeccionar la tabla completa **`Valores en el mes 120 (media ± IC 95 %)`** (*Figura 4*), donde figuran las 11 filas de indicadores sin recorte.
-12. Haga clic en el botón **Descargar datos (CSV)** para guardar `comparacion_escenarios.csv`.
+5. Desplácese hasta la parte inferior para inspeccionar la tabla completa **`Valores en el mes 120 (media ± IC 95 %)`** (*Figura 4*), que despliega las 11 filas y los 5 escenarios sin recorte horizontal ni vertical.
+6. Haga clic en **Descargar CSV (17 columnas)** o **Descargar configuración (JSON)** para exportar la comparativa completa y su huella reproducible.
 
-![Parte inferior de la Vista 2 en tema claro con la tabla completa Valores en el mes 120 (media más o menos IC 95 por ciento) mostrando las 11 filas íntegras sin recorte ni desplazamiento vertical, desde Coca ilícita (hectáreas) hasta Tamaño medio de coalición (campesinos), junto al botón Descargar datos (CSV)](figuras/manual/04_vista2_tabla_mes120_csv.png)  
-*Figura 4. Sección inferior de la Vista 2 en tema claro: tabla ejecutiva `Valores en el mes 120 (media ± IC 95 %)` mostrando las 11 filas completas sin recorte (incluida `Tamaño medio de coalición (campesinos)`) y el botón de descarga `comparacion_escenarios.csv`.*
+![Parte inferior de la Vista 2 en tema claro a 1440 por 900 píxeles con la tabla completa Valores en el mes 120 (media más o menos IC 95 por ciento) mostrando las 11 filas íntegras y las 5 columnas de escenarios (base, parcial, total-buena, total-mala y total-realista) sin recorte, junto al panel Exportación reproducible y datos con botones Descargar CSV y Descargar configuración JSON](figuras/manual/04_vista2_tabla_mes120_csv.png)  
+*Figura 4. Sección inferior de la Vista 2 en tema claro: tabla ejecutiva `Valores en el mes 120 (media ± IC 95 %)` mostrando las 11 filas completas y las 5 columnas de escenarios sin recorte, seguida del panel de descarga CSV/JSON.*
 
-- **Resultado esperado:** visualiza las curvas superpuestas de los escenarios seleccionados bajo la paleta cromática fija, consulta la tabla consolidada del mes final y obtiene el archivo `comparacion_escenarios.csv`.
+- **Resultado esperado:** visualiza las 3 tarjetas de hallazgos comparativos, las curvas superpuestas con color y patrón de trazo único por escenario, la tabla completa del mes final y descarga el archivo `comparacion_escenarios_<modo>[_personalizado].csv`.
 
 ---
 
 ### 3.4 Tarea 4: Explorar la evolución territorial en el mapa animado (Vista 3)
 
-- **Objetivo:** observar mes a mes la distribución territorial de los cultivos de coca, la violencia, la presencia ilícita y la densidad de productores sobre las `636` parcelas continentales de Colombia.
+- **Objetivo:** observar mes a mes la distribución territorial de los cultivos de coca, la violencia, la presencia ilícita y la densidad de productores sobre las `636` parcelas continentales de Colombia, junto con el resumen cuantitativo departamental al cierre.
 - **Prerrequisitos:** aplicación web abierta.
 
 > **NOTA:** La Vista 3 ejecuta una única corrida determinista correspondiente a **Semilla inicial** (no usa el valor de **Corridas**) y guarda en caché los `121` fotogramas completos (hasta `5` mapas). Alternar entre capas cartográficas no vuelve a ejecutar el simulador.
 
 **Pasos:**
-1. En la barra lateral **Parámetros**, seleccione **Vista → Mapa**.
-2. En **Versión del modelo**, seleccione **`v2`**.
-3. En **Escenario**, elija el régimen que desea cartografiar (por ejemplo, `total-realista` o `total-mala`).
-4. En **Semilla inicial**, conserve `1000` (o elija otra semilla).
-5. Haga clic en el botón **Simular**.
-6. Espere entre `5` y `10` segundos mientras aparece el indicador `Simulando y guardando el mapa de cada mes...`.
-7. En el selector horizontal superior **Capa**, elija entre **Estado de la coca**, **Violencia**, **Presencia ilícita** o **Campesinos con coca ilícita**.
-8. Haga clic en el botón **`▶`** (inferior izquierdo del mapa) para iniciar la animación temporal, o arrastre directamente el deslizador **`Mes: 0..120`** hasta el mes que desee inspeccionar (por ejemplo, **Mes 56**, *Figura 5*).
-9. Haga clic en **`■`** cuando desee pausar o detener la reproducción.
-10. Pase el puntero sobre cualquier parcela dentro del contorno de Colombia para leer en el cuadro emergente las coordenadas y el valor local de la capa seleccionada.
+1. En la barra de navegación horizontal superior, seleccione **Mapa**.
+2. En la barra lateral **Configuración**, verifique el **Escenario de política** deseado (por ejemplo, `total-realista` o `total-mala`) y, si lo requiere, ajuste **Semilla inicial** en **Ajustes avanzados → Opciones de simulación y versión** y haga clic en **Simular**.
+3. Espere unos segundos mientras finaliza el indicador `Simulando y guardando el mapa de cada mes...`.
+4. En el selector segmentado superior, elija la capa deseada: **Estado de la coca**, **Violencia**, **Presencia ilícita** o **Campesinos ilícitos**.
+5. Revise la leyenda accesible **Okabe-Ito** (`Fuera de Colombia`, `Sin coca`, `Coca ilícita` en bermellón `#d55e00` y `Coca legal` en azul `#0072b2`), la barra superior de 4 KPI territoriales y la tabla **Departamentos con mayor cultivo al cierre** a la derecha del mapa (*Figura 5*).
+6. Haga clic en **`▶`** (debajo del mapa) para reproducir la animación mes a mes o arrastre el deslizador hasta el mes deseado (por ejemplo, **Mes 56**); haga clic en **`■`** para detener la reproducción.
+7. Pase el puntero sobre cualquier parcela dentro del contorno de Colombia para consultar en el cuadro emergente el nombre del departamento, sus coordenadas `(pxcor, pycor)` y el estado o valor de la capa activa.
 
-![Vista 3 Mapa en tema claro y modo v2 para total-realista con semilla 1000 posicionado en el Mes 56: muestra la silueta rasterizada de Colombia de 636 parcelas con las cuatro categorías discretas de Estado de la coca (gris fuera de Colombia, verde claro sin coca, rojo coca ilícita y verde oscuro coca legal), la leyenda a la derecha y los controles de reproducción y deslizador temporal debajo](figuras/manual/05_vista3_mapa_animado_colombia.png)  
-*Figura 5. Vista 3 (`Mapa`) en tema claro y modo `v2` (`total-realista`, semilla `1000`, capa `Estado de la coca`) posicionada en el **Mes 56**. Se distinguen las cuatro categorías discretas sobre el territorio nacional.*
+![Vista 3 Mapa territorial en tema claro a 1440 por 900 píxeles en modo v2 para total-realista con semilla 1000 en el Mes 56: muestra el selector horizontal de 4 capas, la leyenda accesible Okabe-Ito, la fila de 4 tarjetas KPI territoriales, el mapa cuadrado 50 por 50 de Colombia con control de reproducción y Mes 56 y a la derecha la tabla Departamentos con mayor cultivo al cierre](figuras/manual/05_vista3_mapa_animado_colombia.png)  
+*Figura 5. Vista 3 (`Mapa territorial`) en tema claro y modo `v2` (`total-realista`, semilla `1000`, capa `Estado de la coca`) posicionada en el **Mes 56**. Integra selector horizontal de capas, leyenda accesible Okabe-Ito, 4 tarjetas KPI territoriales, animación mes a mes y tabla de departamentos al cierre.*
 
-- **Resultado esperado:** el mapa anima sin saltos la trayectoria espacial desde el mes `0` hasta el horizonte configurado y permite alternar instantáneamente entre las cuatro capas cartográficas.
+- **Resultado esperado:** el mapa anima sin saltos la trayectoria espacial desde el mes `0` hasta el horizonte configurado, muestra departamento y coordenadas en cada parcela y resume el desglose territorial por departamento al cierre.
 
 ---
 
 ### 3.5 Tarea 5: Consultar supuestos integrados en pantalla (Vista 4)
 
-- **Objetivo:** consultar dentro de la propia aplicación la síntesis de escenarios, las diferencias entre versiones (`legacy`, `v1`, `v2` y Shapley) y las referencias documentales del repositorio.
+- **Objetivo:** consultar dentro de la propia aplicación la síntesis de escenarios, las diferencias entre versiones (`v2`, `v1`, `legacy` y Shapley), el contrato CSV y la trazabilidad JSON con enlaces a la documentación abierta.
 - **Prerrequisitos:** aplicación web abierta (no requiere ejecutar ninguna simulación).
 
 **Pasos:**
-1. En la barra lateral **Parámetros**, seleccione **Vista → Acerca del modelo**.
-2. Lea el resumen **Qué simula**, la tabla de escenarios y el listado **Versiones** (*Figura 6*).
+1. En la barra de navegación horizontal superior, seleccione **Acerca**.
+2. Explore la pestaña **Escenarios y política** para consultar el funcionamiento mensual y la tabla de los cinco escenarios (*Figura 6*).
+3. Alterne a las pestañas **Versiones y metodología** (tarjetas `v2`, `v1` y `legacy`, reparto de Shapley, nota sobre `coca_total`/`E19` y accesibilidad WCAG 2.2) y **Reproducibilidad y docs** (esquema JSON `v1.1` con SHA-256, contrato de 17 columnas y enlaces a `docs/ODD.md` y `docs/REGISTRO_DE_CAMBIOS.md`).
 
-![Vista 4 Acerca del modelo en tema claro dentro de la aplicación web: muestra la barra lateral activa en Acerca del modelo, la sección Qué simula, la tabla resumen de los cinco escenarios de política pública y la descripción de las versiones legacy (v0), v1, v2 y Coaliciones con Shapley](figuras/manual/06_vista4_acerca_del_modelo.png)  
-*Figura 6. Vista 4 (`Acerca del modelo`) en tema claro, accesible sin ejecutar simulaciones, con la tabla de escenarios y el resumen técnico de versiones.*
+![Vista 4 Acerca del modelo en tema claro a 1440 por 900 píxeles: muestra la cabecera Hero completa, la navegación horizontal en Acerca, las tres pestañas Escenarios y política, Versiones y metodología y Reproducibilidad y docs, y la tabla comparativa de los cinco escenarios de política pública sin recortes](figuras/manual/06_vista4_acerca_del_modelo.png)  
+*Figura 6. Vista 4 (`Acerca del modelo`) en tema claro a `1440×900`, organizada en tres pestañas escaneables; se muestra activa `Escenarios y política` con la tabla completa de los cinco regímenes de política pública.*
 
-- **Resultado esperado:** la vista despliega de inmediato la guía rápida integrada y las rutas a `docs/REGISTRO_DE_CAMBIOS.md` y `docs/ODD.md`.
+- **Resultado esperado:** la vista despliega al instante los supuestos metodológicos y enlaces directos al protocolo científico `docs/ODD.md` y al registro `docs/REGISTRO_DE_CAMBIOS.md`.
 
 ---
 
@@ -599,28 +588,44 @@ Esta sección contiene la **información de referencia** (cláusula 8.7): requis
 
 ### 4.2 Catálogo de parámetros y controles de la barra lateral
 
-Todos los controles de la Tabla 10 residen en la barra lateral **Parámetros** (`app/app.py`). Salvo **Vista** (cambio inmediato), los demás controles se aplican en bloque al presionar **Simular**:
+Todos los controles de la Tabla 10 residen en la barra lateral **Parámetros** (`app/app.py`). En total se exponen **38 controles de navegación y parámetros del modelo** organizados en grupos principales y cuatro bloques desplegables cerrados por defecto, más **3 presets demostrativos de país en 1 clic**, el botón **Restablecer valores por defecto** y el bloque **Guardar / cargar configuración (JSON)**. Salvo **Vista**, **Presets**, **Restablecer** y la carga **JSON** (de aplicación inmediata), los demás controles se aplican en bloque al presionar **Simular**:
 
-*Tabla 10. Catálogo completo de los 14 controles de la barra lateral.*
+*Tabla 10. Catálogo completo de controles, bloques desplegables, presets y persistencia JSON de la barra lateral.*
 
 | Grupo | Control | Tipo de widget | Rango / Valores válidos | Valor por defecto | Efecto operativo en el motor |
 | --- | --- | --- | --- | --- | --- |
 | **Navegación** | **Vista** | Radio vertical | `Simular un escenario`, `Comparar escenarios`, `Mapa`, `Acerca del modelo` | `Simular un escenario` | Cambia la pantalla principal de forma inmediata conservando la memoria caché. |
-| **General** | **Versión del modelo** | Radio horizontal | `v2`, `v1`, `legacy` | `v1` | Selecciona el motor y adapta las unidades de gráficos, KPIs y tablas. Se recomienda seleccionar **`v2`** para análisis de política pública. |
+| **Presets demostrativos de país** | **Colombia 2023 UNODC / Escenario reducido (150.000 ha) / Alta presión armada** | 3 botones en 1 clic | Configuraciones demostrativas predefinidas | No aplica | Aplica en 1 clic combinaciones demostrativas sobre las variables existentes del modelo (`v2`). |
+| **General** | **Versión del modelo** | Radio horizontal | `v2`, `v1`, `legacy` | `v2` | Selecciona el motor y adapta las unidades de gráficos, KPIs y tablas (`MODO_POR_DEFECTO = "v2"`). |
 | **General** | **Escenario** | Lista desplegable | `base`, `parcial`, `total-mala`, `total-buena`, `total-realista` | `total-realista` | Define el escenario activo en **Vista 1** y **Vista 3**. |
-| **General** | **Corridas** | Campo numérico | Entero de `1 a 20` | `5` | Cantidad de semillas consecutivas (`semilla` a `semilla + Corridas − 1`) usadas para calcular media e IC 95 %. Con `1` no dibuja banda de confianza. |
+| **Departamentos de `parcial`** | **Departamentos con legalización (`parcial`)** + atajos **Base (2)** y **5 enclaves** | Selector múltiple + 2 botones de atajo | Subconjunto no vacío de los **31 departamentos** continentales de la rejilla `50 × 50` (636 parcelas) | `Nariño`, `Cauca` (`36` parcelas; `5,7 %`) | Define qué departamentos se legalizan en `parcial` (`v1`/`v2`); muestra resumen de parcelas/% en vivo, bloquea de forma segura si queda vacío e ignora sin error en `legacy` (`E01`). |
+| **General** | **Corridas** | Campo numérico | Entero de `1 a 20` | `5` | Cantidad de semillas consecutivas (`semilla` a `semilla + Corridas − 1`) usadas para calcular media e IC 95 %. Con `1` indica explícitamente ausencia de IC 95 %. |
 | **General** | **Semilla inicial** | Campo numérico | Entero de `0 a 100.000` | `1000` | Semilla base del generador pseudoaleatorio (`COMMON_SEEDS` parte en `1000`). Garantiza reproducibilidad exacta. |
-| **Política** | **Legitimidad inicial del Estado** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.30` | Confianza inicial de los `994` campesinos. En `v1` permanece constante en el valor elegido; en `v2` evoluciona mes a mes (umbral de coaliciones `> 0.50`). |
-| **Política** | **Cumplimiento de los subsidios** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.85` | Fracción pagada de subsidios del PNIS en `parcial` y en los meses `24 a 99` de `total-realista`. (`total-mala` lo fija en `0.60` y `total-buena` en `1.00`). |
-| **Política** | **Probabilidad de erradicación** | Deslizador | `0.00 a 1.00` (paso `0.01`) | `0.08` | Probabilidad mensual de erradicación policial en radio 2 (en `v2` reduce además el `65 %` del inventario ilícito de la parcela). |
-| **Política** | **Mes de inicio de la legalización** | Deslizador | Entero de `0 a 120` (paso `1`) | `24` | Tick en el cual se habilitan las zonas de coca legal en escenarios distintos de `base`. |
+| **Política** | **Legitimidad inicial del Estado** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.30` | Confianza inicial de los campesinos. En `v1` permanece constante; en `v2` evoluciona mes a mes (umbral de coaliciones `> 0.50`). |
+| **Política** | **Cumplimiento de los subsidios** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.85` | Fracción pagada de subsidios PNIS en `parcial` y en los meses `24 a 99` de `total-realista` (`total-mala` fija `0.60` y `total-buena` fija `1.00`). |
+| **Política** | **Probabilidad de erradicación** | Deslizador | `0.00 a 1.00` (paso `0.01`) | `0.08` | Probabilidad mensual de erradicación policial en radio 2 (en `v2` descuenta además el inventario ilícito según `efecto_erradicacion_stock`). |
+| **Política** | **Mes de inicio de la legalización** | Deslizador | Entero de `0 a 120` (paso `1`) | `24` | Tick en que se habilitan las zonas de coca legal en escenarios distintos de `base`. |
 | **Política** | **Meses a simular** | Deslizador | Entero de `12 a 120` (paso `12`) | `120` | Horizonte de simulación en meses (`120` equivale a 10 años). |
-| **Coaliciones de campesinos** | **Mecanismo** | Lista desplegable | `Según la versión (v2: Shapley)`, `Sin coaliciones`, `Réplica de NetLogo`, `Shapley (v2)` | `Según la versión (v2: Shapley)` | Regla de formación de cooperativas locales (hasta `5` vecinos en Shapley). Bajo el valor por defecto, `v2` activa Shapley y `v1`/`legacy` ejecutan sin coaliciones. |
-| **Supuestos de `v(S)` (Shapley)** | **`α₂` · alternativas productivas** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.10` | Peso de la viabilidad de economía alternativa local (`X₂`) dentro de la función característica $v(S)$. |
+| **Coaliciones de campesinos** | **Mecanismo** | Lista desplegable | `Según la versión (v2: Shapley)`, `Sin coaliciones`, `Réplica de NetLogo`, `Shapley (v2)` | `Según la versión (v2: Shapley)` | Regla de formación de cooperativas locales (hasta `5` vecinos en Shapley). |
+| **Supuestos de `v(S)` (Shapley)** | **`α₂` · alternativas productivas** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.10` | Peso de la viabilidad de economía alternativa local (`X₂`) dentro de $v(S)$. |
 | **Supuestos de `v(S)` (Shapley)** | **`α₁₀` · factores socioeconómicos** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.10` | Peso de la posición socioeconómica relativa (`X₁₀`) dentro de $v(S)$. |
-| **Supuestos de `v(S)` (Shapley)** | **`β` · prima por cero desvíos** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.10` | Bono colectivo $B(S)$ recibido cuando ningún miembro de la coalición cultiva coca ilícita. |
+| **Supuestos de `v(S)` (Shapley)** | **`β` · prima por cero desvíos** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.10` | Bono colectivo $B(S)$ cuando ningún miembro cultiva coca ilícita. |
+| **Agentes y territorio** | **Campesinos** | Campo numérico | Entero de `10 a 2.000` (paso `10`) | `994` | Cantidad inicial de hogares campesinos (`num_campesinos`). |
+| **Agentes y territorio** | **Policías** | Campo numérico | Entero de `0 a 500` (paso `1`) | `69` | Cantidad inicial de agentes policiales (`num_policias`). |
+| **Agentes y territorio** | **Grupos armados** | Campo numérico | Entero de `0 a 1.500` (paso `10`) | `500` | Cantidad inicial de actores armados ilegales (`num_armados`). |
+| **Agentes y territorio** | **Radio de visión vecinal (parcelas)** | Deslizador | Entero de `1 a 10` (paso `1`) | `3` | Radio en parcelas para vecindario y coaliciones (`vision`; fijo en `legacy` por `E14`). |
+| **Agentes y territorio** | **Hectáreas de referencia nacional (v2)** | Campo numérico | Entero de `1.000 a 1.000.000` (paso `1.000`) | `253.000` | Recalibra `ha_por_parcela` en `v2` (`253.000 ha ≈ 453,67 ha/parcela`); ignorado en `v1`/`legacy`. |
+| **Precios, impuesto y subsidios PNIS** | **Impuesto a la coca legal** | Deslizador | `0.00 a 1.00` (paso `0.05`) | `0.15` | Fracción tributaria descontada sobre el ingreso regulado de coca legal (`impuesto_legal`). |
+| **Precios, impuesto y subsidios PNIS** | **Hoja / Pasta / Cacao / Clorhidrato / Costo proc. (COP)** | 5 campos numéricos | Hoja/Cacao `0 a 50.000`; Pasta `0 a 20M`; Clorhidrato `0 a 300M`; Costo `0 a 10M` | `2.164` / `2.164.216` / `2.450` / `80.000.000` / `500.000` | Precios y costos de referencia de la cadena productiva en pesos colombianos. |
+| **Precios, impuesto y subsidios PNIS** | **Subsidios PNIS (`AAI`, `ATI`, `SA`, `PPCC`, `PPCL`)** | 5 campos numéricos | Entero de `0 a 20.000` miles COP/semestre (paso `100`) | `1.000` / `800` / `500` / `2.000` / `3.000` | Montos semestrales de las cinco partidas del PNIS (mensualizados en `v2`). |
+| **Dinámica del entorno y aprendizaje** | **Tasa crecimiento / Violencia DE / Umbral movimiento** | 3 deslizadores | `0.00 a 0.50` / `0.00 a 1.00` / `0.00 a 1.00` | `0.09` / `0.25` / `0.40` | Crecimiento logístico de biomasa, ruido espacial de violencia y probabilidad de desplazamiento campesino. |
+| **Dinámica del entorno y aprendizaje** | **Ajustes exclusivos `v2` (5 deslizadores)** | 5 deslizadores | Abandono `0.00 a 0.50`; Sens. confianza `0.000 a 0.200`; Errad. stock / Reincorp. policía / `ε` Q-learning `0.00 a 1.00` | `0.12` / `0.035` / `0.65` / `0.10` / `0.15` | Parámetros estructurales exclusivos de `v2` (`tasa_abandono_coca`, `sensibilidad_confianza`, `efecto_erradicacion_stock`, `tasa_reincorporacion_policia`, `epsilon_inicial`). |
+| **Acciones y persistencia** | **Restablecer valores por defecto** | Botón | Clic único | No aplica | Restaura todos los parámetros del modelo a la línea base oficial y limpia el cargador JSON. |
+| **Guardar / cargar configuración (JSON)** | **Nota opcional / Descargar / Cargar `.json`** | Texto + botón + cargador | JSON `coca-abm-config-v1` (máx. `100 KB`, UTF-8 con o sin BOM) | Vacío | Exporta e importa todos los parámetros con metadatos de auditoría (`schema_version`, `version_paquete`, `exportado_utc`, `sha256_parametros`). |
 
 ### 4.3 Diccionario de los 11 indicadores del tablero
+
+> **NOTA sobre `coca_total`:** La interfaz web grafica y tabula **11 indicadores** dinámicos (sin duplicar la suma de cultivos); los archivos CSV exportados incluyen las **17 columnas oficiales**, entre ellas `coca_total` (`coca_ilicita + coca_legal` en `v1` y `v2`, y suma de stocks de biomasa en `legacy` por `E19`). Las bandas sombreadas de IC 95 % en las gráficas Plotly se recortan visualmente al dominio físico de cada indicador (por ejemplo, `0 a 100 %` en cooperación y `≥ 0` en hectáreas) sin alterar los valores numéricos exactos de las tablas ni del CSV.
 
 *Tabla 11. Diccionario oficial de los 11 indicadores del tablero.*
 
@@ -638,9 +643,11 @@ Todos los controles de la Tabla 10 residen en la barra lateral **Parámetros** (
 | `presencia_ilicita_prom` | Presencia ilícita promedio | índice `0 a 1` | índice `0 a 1` | Control territorial promedio de actores armados en Colombia; su caída fortalece la sanción cooperativa $E(S)$. |
 | `tamano_coalicion_prom` | Tamaño medio de coalición | `campesinos` | `campesinos` (`0 a 5`) | Tamaño promedio de las cooperativas de Shapley activas ese mes (`0` si no hay coaliciones). |
 
-### 4.4 Esquema de exportación CSV (Contrato de Interfaz de 17 columnas)
+### 4.4 Esquema de exportación CSV (Contrato de Interfaz de 17 columnas) y configuración JSON
 
-Los archivos descargados desde la interfaz web se denominan exactamente `simulacion_<escenario>.csv` (desde **Vista 1**) y `comparacion_escenarios.csv` (desde **Vista 2**). Ambos cumplen el formato **UTF-8** (*Unicode Transformation Format — 8-bit*), delimitado por comas (`,`), con punto decimal (`.`) y sin valores nulos (`NaN`), validado por `coca_abm.contrato.validar()`.
+Los archivos CSV descargados desde la interfaz web se denominan `simulacion_<escenario>_<modo>[_personalizado].csv` (desde **Vista 1**) y `comparacion_escenarios_<modo>[_personalizado].csv` (desde **Vista 2**), acompañados de un botón contiguo para descargar el archivo emparejado `configuracion_<prefijo>_<modo>[_personalizado].json`. Los archivos CSV emplean codificación **UTF-8 con BOM (`utf-8-sig`)** para compatibilidad directa con Microsoft Excel en español y `pandas.read_csv()`, delimitador coma (`,`), punto decimal (`.`), `run_id` consecutivo (`1..N`) y cero valores nulos (`NaN`), cumpliendo íntegramente `coca_abm.contrato.validar()`.
+
+El formato **JSON** de configuración (`formato: "coca-abm-config-v1"`, `schema_version: "1.1"`) almacena los metadatos de trazabilidad (`version_paquete`, `exportado_utc`, `descripcion`, `sha256_parametros`) junto con la versión del motor, escenario, corridas, semilla, mecanismo de coaliciones, pesos de Shapley y el bloque completo de parámetros. Al importar un `.json`, la aplicación acepta UTF-8 con o sin BOM, impone un límite de **`100 KB`**, rechaza cualquier clave desconocida o valor fuera de rango y emite un aviso no bloqueante si detecta edición manual respecto a la huella `sha256_parametros`.
 
 **Encabezado literal exacto (17 columnas):**
 ```csv
@@ -673,18 +680,19 @@ version_modelo,escenario,run_id,semilla,tick,coca_ilicita,coca_legal,coca_total,
 
 *Tabla 13. Paleta cromática fija, patrones de trazo, capas cartográficas y sistema de caché.*
 
-| Elemento visual / Técnico | Identificador | Color hexadecimal | Patrón de trazo (WCAG 2.2) | Etiqueta textual equivalente (Cláusula 9.9) |
+| Elemento visual / Técnico | Identificador | Color hexadecimal (Claro / Oscuro) | Patrón de trazo (WCAG 2.2) | Etiqueta textual equivalente (Cláusula 9.9) |
 | --- | --- | --- | --- | --- |
-| **Escenario `base`** | Serie / banda IC | `#6b7280` (Gris) | Línea continua (`solid` / `'-'`) | `base` (leyenda y tooltip unificado) |
-| **Escenario `parcial`** | Serie / banda IC | `#d97706` (Ámbar) | Línea punteada (`dot` / `':'`) | `parcial` (leyenda y tooltip unificado) |
-| **Escenario `total-mala`** | Serie / banda IC | `#dc2626` (Rojo) | Línea discontinua (`dash` / `'--'`) | `total-mala` (leyenda y tooltip unificado) |
-| **Escenario `total-buena`** | Serie / banda IC | `#16a34a` (Verde) | Raya-punto (`dashdot` / `'-.'`) | `total-buena` (leyenda y tooltip unificado) |
-| **Escenario `total-realista`** | Serie / banda IC | `#2563eb` (Azul) | Trazo largo-corto (`longdash` / `(0, (6, 2))`) | `total-realista` (leyenda y tooltip unificado) |
-| **Mapa — Categoría 0** | Fuera de Colombia | `#e5e7eb` (Gris claro) | No aplica | `Fuera de Colombia` |
-| **Mapa — Categoría 1** | Sin coca | `#d9f99d` (Verde claro) | No aplica | `Sin coca (stock ≤ 0,7)` |
-| **Mapa — Categoría 2** | Coca ilícita | `#b91c1c` (Rojo oscuro) | No aplica | `Coca ilícita` |
-| **Mapa — Categoría 3** | Coca legal | `#15803d` (Verde oscuro) | No aplica | `Coca legal` (en `v2`: predomina cultivo legal en la parcela, `fraccion_coca_legal_parche >= 0.5`) |
-| **Política de caché web** | Lotes y mapas | No aplica | No aplica | Hasta **20 lotes** compartidos entre sesiones (`@st.cache_resource`, `MAX_LOTES = 20`) y hasta **5 mapas** (`@st.cache_data(max_entries=5)`). |
+| **Escenario `base`** | Serie / banda IC | `#6b7280` / `#9ca3af` (Gris) | Línea continua (`solid` / `'-'`) | `base` (leyenda y tooltip unificado; contraste `4,83:1` / `5,76:1`) |
+| **Escenario `parcial`** | Serie / banda IC | `#d97706` / `#fbbf24` (Ámbar) | Línea punteada (`dot` / `':'`) | `parcial` (leyenda y tooltip unificado; contraste `3,19:1` / `8,76:1`) |
+| **Escenario `total-mala`** | Serie / banda IC | `#dc2626` / `#f87171` (Rojo) | Línea discontinua (`dash` / `'--'`) | `total-mala` (leyenda y tooltip unificado; contraste `4,83:1` / `5,29:1`) |
+| **Escenario `total-buena`** | Serie / banda IC | `#16a34a` / `#4ade80` (Verde) | Raya-punto (`dashdot` / `'-.'`) | `total-buena` (leyenda y tooltip unificado; contraste `3,30:1` / `8,40:1`) |
+| **Escenario `total-realista`** | Serie / banda IC | `#2563eb` / `#60a5fa` (Azul) | Trazo largo-corto (`longdash` / `(0, (6, 2))`) | `total-realista` (leyenda y tooltip unificado; contraste `5,17:1` / `5,75:1`) |
+| **Mapa — Categoría 0** | Fuera de Colombia | `#e5e7eb` / `#1e293b` (Neutro) | No aplica | `Fuera de Colombia` (tooltip: departamento + `(pxcor, pycor)`) |
+| **Mapa — Categoría 1** | Sin coca | `#f5f5dc` / `#64748b` (Neutro territorio) | No aplica | `Sin coca (stock ≤ 0,7)` (tooltip: departamento + `(pxcor, pycor)`) |
+| **Mapa — Categoría 2** | Coca ilícita | `#d55e00` / `#fb923c` (Bermellón/Naranja, Okabe-Ito) | No aplica | `Coca ilícita` (seguro para daltonismo rojo-verde + tooltip departamental) |
+| **Mapa — Categoría 3** | Coca legal | `#0072b2` / `#38bdf8` (Azul/Celeste, Okabe-Ito) | No aplica | `Coca legal` (en `v2`: `fraccion_coca_legal_parche >= 0.5`; seguro para daltonismo + tooltip departamental) |
+| **Selector de tema dual** | `tema_ui` (`TEMAS_UI`) | Claro `#FFFFFF` / Oscuro `#0F172A` y `#1E293B` | No aplica | Botón **Modo oscuro** / **Modo claro** (1 clic, WCAG 2.2 AA, independiente de `Restablecer`, caché, JSON y CSV) |
+| **Política de caché web** | Lotes y mapas | No aplica | No aplica | Hasta **20 lotes** en caché LRU protegida con `threading.Lock` (`@st.cache_resource`, `MAX_LOTES = 20`) y hasta **5 mapas** (`@st.cache_data(max_entries=5)`), con normalización de parámetros inactivos en `llave_lote` y acotamiento automático de workers según CPU/RAM de cgroup. |
 
 ---
 
@@ -823,7 +831,7 @@ Esta sección satisface la **cláusula 8.10** de ISO/IEC/IEEE 26514:2022 documen
 
 | Código | Texto literal del mensaje / excepción | Origen y severidad | Causa técnica | Acción de recuperación |
 | --- | --- | --- | --- | --- |
-| **MSG-01** | `En legacy, setup fija legitimidad, cumplimiento, erradicación, inicio y horizonte en sus valores de v0 (error E14): esos controles no tienen efecto.` | Barra lateral (`st.sidebar.warning`) · **ADVERTENCIA** | Se seleccionó **Versión del modelo → `legacy`**. | Para evaluar cambios en los controles, cambie a **`v2`** (o **`v1`**) y haga clic en **Simular**. |
+| **MSG-01** | `En legacy, setup fija legitimidad, cumplimiento, erradicación, visión, inicio y horizonte en sus valores de v0 (error E14): esos 6 controles no tienen efecto. Los cambios en agentes, precios y subsidios sí se aplican sobre las reglas originales de v0.` | Barra lateral (`st.sidebar.warning`) · **ADVERTENCIA** | Se seleccionó **Versión del modelo → `legacy`**. | Para evaluar cambios en los 6 controles sobrescritos, cambie a **`v2`** (o **`v1`**) y haga clic en **Simular**. |
 | **MSG-02** | `En v2 la confianza cambia con el cumplimiento del Estado y las coaliciones aparecen cuando supera 0,5. Cada corrida tarda unas 2,5 veces más que en v1.` | Barra lateral (`st.sidebar.info`) · **NOTA** | Se seleccionó **Versión del modelo → `v2`**. | Informativo: confirma la confianza dinámica, el umbral de coaliciones y el mayor tiempo de ejecución por réplica. |
 | **MSG-03** | `Las coaliciones solo se forman entre campesinos con confianza mayor que 0,5. Suba la legitimidad para activarlas.` | Barra lateral (`st.sidebar.info`) · **PRECAUCIÓN** | En modo distinto de `v2`, se eligió `Réplica de NetLogo` o `Shapley (v2)` con `Legitimidad inicial <= 0.50`. | Eleve **Legitimidad inicial del Estado** por encima de `0.50` y haga clic en **Simular**. |
 | **MSG-04** | `This app has gone to sleep due to inactivity` | Streamlit Cloud · **NOTA** | Contenedor en reposo tras inactividad. | Haga clic en **Yes, get this app back up!** y espere `20 a 45` segundos. |
@@ -835,6 +843,15 @@ Esta sección satisface la **cláusula 8.10** de ISO/IEC/IEEE 26514:2022 documen
 | **MSG-10** | `ContratoError: Hay valores faltantes (NaN).` | API Python (`contrato.validar`) · **ERROR** | Existen celdas vacías o valores `NaN` en la tabla evaluada. | Depure o regenere el archivo antes de validar. |
 | **MSG-11** | `ContratoError: coca_total != coca_ilicita + coca_legal (solo exigible en v1/v2).` | API Python (`contrato.validar`) · **ERROR** | Violación de la invariante de suma de áreas en registros etiquetados como `v1` o `v2`. | Verifique que no se hayan etiquetado salidas `v0` como `v1`/`v2` ni alterado manualmente el CSV. |
 | **MSG-12** | `ContratoError: run_id=<id>: los ticks no son 0..120.` | API Python (`contrato.validar`) · **ERROR** | La tabla validada con `estructura=True` no tiene exactamente los `121` ticks consecutivos `0 a 120`. | Para horizontes distintos de `120`, llame `contrato.validar(df, estructura=False)` o simule con `horizonte_ticks=120`. |
+| **MSG-13** | `Los ajustes exclusivos de v2 (<lista>) no tienen efecto en versión <modo>. Cambie a v2 para aplicarlos.` | Barra lateral (`st.sidebar.warning`) · **ADVERTENCIA** | Se modificó algún parámetro exclusivo de `v2` (como hectáreas de referencia o sensibilidad de confianza) estando en `v1` o `legacy`. | Seleccione **Versión del modelo → `v2`** y haga clic en **Simular**. |
+| **MSG-14** | `El mes de inicio de legalización (<inicio>) es mayor o igual al horizonte (<horizonte> meses): la legalización nunca se activará.` | Barra lateral (`st.sidebar.warning`) · **ADVERTENCIA** | El control **Mes de inicio de la legalización** es mayor o igual a **Meses a simular** en escenarios distintos de `base`. | Reduzca el mes de inicio o amplíe **Meses a simular** y haga clic en **Simular**. |
+| **MSG-15** | `En el escenario base (v2) no se legalizan parcelas ni se pagan subsidios PNIS...` / `En total-mala (0,60) y total-buena (1,00) el escenario sobrescribe...` / `Los pesos α₂, α₁₀ y β solo intervienen cuando el mecanismo... es Shapley (v2).` | Barra lateral (`st.sidebar.warning`) · **ADVERTENCIA** | Se modificaron controles que no aplican al escenario o mecanismo de coaliciones seleccionado (o `E10` en `v1` bajo `base`). | Seleccione un escenario/mecanismo donde el parámetro esté activo o restablezca la línea base. |
+| **MSG-16** | `No se pudo cargar la configuración: <motivo>` | Barra lateral (`st.error`) · **ERROR** | El archivo `.json` cargado supera `100 KB`, está mal formado, contiene claves desconocidas/typos o valores fuera de rango. | Corrija el archivo `.json` según el esquema `coca-abm-config-v1` o exporte uno válido desde la aplicación. |
+| **MSG-17** | `Los parámetros del archivo JSON fueron editados manualmente respecto a su huella SHA-256 original; se cargaron igualmente tras validar sus rangos.` | Barra lateral (`st.sidebar.warning`) · **NOTA** | El usuario editó a mano valores en un `.json` exportado sin recalcular `sha256_parametros`. | Informativo: los parámetros se aplicaron tras validar sus rangos; exporte nuevamente para generar la huella actualizada. |
+| **MSG-18** | `Parámetros restablecidos a la línea base oficial.` / `Preset aplicado: <nombre>.` / `Configuración cargada desde «<archivo>».` | Barra lateral (`st.sidebar.success`) · **NOTA** | Confirmación visual tras restablecer, aplicar un preset de país o importar un archivo `.json`. | Informativo; revise el panel principal actualizado. |
+| **MSG-19** | `Configuración exigente (<N> corridas en <modo>, <M> campesinos): en Streamlit Community Cloud puede tardar varios minutos si no está en caché.` | Vista 2 (`st.warning`) · **PRECAUCIÓN** | Se solicitaron más de `20` corridas combinadas en `v2` o más de `1.200` campesinos que no están en caché. | Para respuestas rápidas en nube reduzca **Corridas** o **Campesinos**, o ejecute el experimento en local. |
+| **MSG-20** | `Selecciona al menos un departamento para simular el escenario parcial.` | Barra lateral (`st.sidebar.error`) y Vista 1/2/3 (`st.warning`) · **ERROR** | El usuario retiró todos los departamentos del selector **Departamentos con legalización (`parcial`)**. | Seleccione al menos uno de los 31 departamentos continentales o haga clic en los atajos **Base (2)** o **5 enclaves**. |
+| **MSG-21** | `En modo legacy el error histórico E01 borra los departamentos en setup...` / `Los departamentos seleccionados para legalización solo aplican al escenario «parcial»...` / `Ha seleccionado los 31 departamentos (636 parcelas, 100 % del territorio continental)...` | Barra lateral (`st.sidebar.warning`) · **ADVERTENCIA / NOTA** | Se personalizaron `departamentos_parcial` en `legacy`, fuera de `parcial`, o seleccionando la totalidad de los 31 departamentos. | Cambie a `v2`/`v1` y escenario `parcial` para aplicar la selección focalizada, o tenga en cuenta la cobertura completa con cumplimiento de `parcial`. |
 
 ---
 
@@ -887,9 +904,9 @@ Para reportar fallos funcionales, discrepancias respecto a la aplicación public
 2. **Correo oficial de soporte:** `N/A` (el canal oficial de soporte y retroalimentación documental se gestiona únicamente mediante incidencias públicas en el repositorio de GitHub).
 3. **Política de soporte y respuesta (SLA):** `N/A` (proyecto académico sin acuerdo formal de nivel de servicio; las incidencias se atienden conforme a la disponibilidad del equipo del proyecto).
 4. Incluya siempre los siguientes datos mínimos al abrir una incidencia:
-   - **Código y versión del manual:** `MU-COCA-ABM-2026-02` (`v2.2`).
+   - **Código y versión del manual:** `MU-COCA-ABM-2026-02` (`v2.6`).
    - **Entorno de ejecución:** aplicación web (`streamlit.app`) o instalación local (indicando sistema operativo y versión de Python).
-   - **Parámetros exactos:** versión del modelo (`v2`/`v1`/`legacy`), escenario, semilla inicial, número de corridas y controles modificados.
+   - **Parámetros exactos:** versión del modelo (`v2`/`v1`/`legacy`), escenario, semilla inicial, número de corridas y controles modificados (puede adjuntar directamente el archivo `.json` exportado).
    - **Texto literal del mensaje o captura de pantalla** del comportamiento observado.
 
 ### 9.2 Documentación técnica complementaria y referencias normativas
@@ -900,7 +917,7 @@ Para reportar fallos funcionales, discrepancias respecto a la aplicación public
   - W3C WCAG 2.2 — *Web Content Accessibility Guidelines (WCAG) 2.2*.
 - **Documentación técnica del repositorio:**
   - Protocolo ODD completo del modelo: [`docs/ODD.md`](ODD.md)
-  - Registro auditable de cambios (`C01`–`C32`), defectos (`E01`–`E23`) y categorías (`ERR-01`–`ERR-14`): [`docs/REGISTRO_DE_CAMBIOS.md`](REGISTRO_DE_CAMBIOS.md)
+  - Registro auditable de cambios (`C01`–`C36`), defectos (`E01`–`E23`) y categorías (`ERR-01`–`ERR-14`): [`docs/REGISTRO_DE_CAMBIOS.md`](REGISTRO_DE_CAMBIOS.md)
   - Catálogo de erratas de la tesis doctoral original: [`docs/ERRATA_tesis.md`](ERRATA_tesis.md)
   - Contrato de interfaz de 17 columnas y criterios de paridad: [`docs/CONTRATO_INTERFAZ.md`](CONTRATO_INTERFAZ.md)
   - Guía de ejecución de los modelos NetLogo `v0` y `v1`: [`docs/GUIA_EJECUCION_NETLOGO.md`](GUIA_EJECUCION_NETLOGO.md)
@@ -964,6 +981,7 @@ Para reportar fallos funcionales, discrepancias respecto a la aplicación public
   - Mapa animado de Colombia (Vista 3): [3.4](#34-tarea-4-explorar-la-evolución-territorial-en-el-mapa-animado-vista-3), [6 (TS-06)](#6-resolución-de-problemas-troubleshooting)
   - Mensajes de error y avisos literales (`MSG-01` a `MSG-12`): [7](#7-catálogo-de-mensajes-de-error-y-avisos-del-sistema)
   - Mes 100 (liquidación retroactiva en `total-realista`): [2.4](#24-escenarios-de-política-pública), [3.7.1](#371-caso-práctico-a--brecha-de-cumplimiento-estatal-y-punto-de-inflexión-del-mes-100)
+  - Modo claro / Modo oscuro (selector WCAG 2.2 AA en 1 clic): [1.6](#16-accesibilidad-legibilidad-y-uso-del-color), [4.5](#45-paleta-cromática-fija-capas-cartográficas-y-sistema-de-caché)
   - Morris, sensibilidad global (`SALib`): [3.7.3](#373-caso-práctico-c--robustez-frente-a-los-supuestos-cooperativos-de-shapley-α₂-α₁₀-β), [5.2](#52-scripts-de-validación-comparación-y-análisis-de-sensibilidad-cláusula-88), [8](#8-glosario-de-términos-y-acrónimos)
 - **N**
   - NetLogo, guía de ejecución y scripts auxiliares: [5.2](#52-scripts-de-validación-comparación-y-análisis-de-sensibilidad-cláusula-88), [9.2](#92-documentación-técnica-complementaria-y-referencias-normativas)
@@ -1008,10 +1026,10 @@ La Tabla 20 mapea de forma transparente las cláusulas de **ISO/IEC/IEEE 26514:2
 | **8.2–8.4** | Modularidad, organización funcional y modelo de información | **Adecuado en este documento** | [Sección 1.3](#13-cómo-usar-este-manual-rutas-de-lectura-modular) y separación modular por tipo de contenido en las secciones `2` a `8`. |
 | **8.5** | Información conceptual | **Adecuado en este documento** | [Sección 2](#2-información-conceptual-del-sistema) (arquitectura, territorio, agentes, versiones, escenarios y mecanismos Q-learning/Shapley). |
 | **8.6** | Información instruccional (procedimientos por tareas) | **Adecuado en este documento** | [Sección 3](#3-guía-de-procedimientos-paso-a-paso-información-instruccional) (8 tareas autocontenidas con objetivo, prerrequisitos, alertas previas, un paso = una acción y resultado esperado). |
-| **8.7** | Información de referencia | **Adecuado en este documento** | [Sección 4](#4-información-de-referencia) (Tablas 9 a 13: requisitos, 14 controles, 11 indicadores, contrato CSV de 17 columnas y paleta/patrones/caché). |
+| **8.7** | Información de referencia | **Adecuado en este documento** | [Sección 4](#4-información-de-referencia) (Tablas 9 a 13: requisitos, 38 controles de parámetros + presets/JSON, 11 indicadores, contrato CSV de 17 columnas + JSON y paleta Okabe-Ito/patrones/caché LRU). |
 | **8.8** | Comandos de interfaz de línea de comandos (CLI) | **Adecuado en este documento** | [Secciones 5.1 a 5.3](#51-comando-de-lanzamiento-de-la-aplicación-web-local-cláusula-88) (Tablas 14 y 15: sintaxis, opciones reales y ejemplos reproducibles). |
 | **8.9** | Resolución de problemas (*Troubleshooting*) | **Adecuado en este documento** | [Sección 6 (Tabla 18)](#6-resolución-de-problemas-troubleshooting) (diagnóstico Síntoma → Causa → Acción → Verificación). |
-| **8.10** | Mensajes de error y avisos del sistema | **Adecuado en este documento** | [Sección 7 (Tabla 19)](#7-catálogo-de-mensajes-de-error-y-avisos-del-sistema) (12 mensajes y excepciones literales verificadas en el código). |
+| **8.10** | Mensajes de error y avisos del sistema | **Adecuado en este documento** | [Sección 7 (Tabla 19)](#7-catálogo-de-mensajes-de-error-y-avisos-del-sistema) (19 mensajes y excepciones literales verificadas en el código). |
 | **8.11** | Glosario de términos | **Adecuado en este documento** | [Sección 8](#8-glosario-de-términos-y-acrónimos) (32 términos y acrónimos en estricto orden alfabético A–Z, incluida la expansión oficial ART/DNP de las 5 siglas PNIS `AAI`, `ATI`, `SA`, `PPCC` y `PPCL`). |
 | **8.12–8.13** | Estructura de información impresa y en línea | **Adecuado en este documento** | Entregables duales sincronizados: `.docx` paginado con capturas en tema claro aptas para impresión en blanco y negro, y Markdown con enlaces internos navegables. |
 | **8.14** | Contenido generado por usuarios (*User-generated content*) | **No aplica** | Ni la aplicación web ni el manual ofrecen foros, wikis ni publicaciones colaborativas generadas por usuarios finales. |
@@ -1032,6 +1050,6 @@ La Tabla 20 mapea de forma transparente las cláusulas de **ISO/IEC/IEEE 26514:2
 
 ### Declaración de conformidad prudente
 
-1. **Alcance del producto documental:** Todos los requisitos verificables de producto aplicables de **ISO/IEC/IEEE 26514:2022** (cláusulas `4`, `7.2–7.7`, `8.1–8.13`, `8.15`, `9.2`, `9.4–9.12` y `9.14–9.15`) en armonía con **IEC/IEEE 82079-1:2019** fueron cerrados en esta versión **`2.2`** de `MU-COCA-ABM-2026-02` sin campos ni datos pendientes. Esta adecuación se realizó de buena fe técnica contra los requisitos verificables del estándar, manteniendo de forma transparente la salvedad de que no se dispuso de una copia licenciada íntegra del texto normativo.
+1. **Alcance del producto documental:** Todos los requisitos verificables de producto aplicables de **ISO/IEC/IEEE 26514:2022** (cláusulas `4`, `7.2–7.7`, `8.1–8.13`, `8.15`, `9.2`, `9.4–9.12` y `9.14–9.15`) en armonía con **IEC/IEEE 82079-1:2019** fueron cerrados en esta versión **`2.6`** de `MU-COCA-ABM-2026-02` sin campos ni datos pendientes, incorporando las 6 capturas actualizadas a `1440×900` en tema claro tras el rediseño `C34`, la parametrización territorial de `parcial` (`C35`) y el selector interactivo **Modo Claro / Modo Oscuro** con cumplimiento **WCAG 2.2 AA** (`C36`). Esta adecuación se realizó de buena fe técnica contra los requisitos verificables del estándar, manteniendo de forma transparente la salvedad de que no se dispuso de una copia licenciada íntegra del texto normativo.
 2. **Requisitos de proceso pendientes de evidencia formal:** La conformidad integral con la norma exige completar, revisar y aprobar externamente los registros de proceso correspondientes a las cláusulas `5.1–5.3`, `6.1–6.12` y `9.3` (cuyas plantillas base se encuentran en `docs/calidad_documental/`).
 3. **Ausencia de certificación externa:** Este documento es una adecuación técnica interna del equipo de desarrollo y **no cuenta con certificación ni evaluación de tercera parte emitida por ISO, IEC ni IEEE**.
